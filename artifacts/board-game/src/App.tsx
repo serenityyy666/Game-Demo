@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState, type CSSProperties } from 'react';
 import {
-  BookOpen, Check, ChevronDown, ChevronRight, CircleHelp, Dice5, ImagePlus,
-  Palette, Pencil, Plus, RotateCcw, Settings2, Sparkles, Trash2, Trophy,
-  Upload, X,
+  Anchor, Check, ChevronDown, ChevronRight, CircleHelp, Compass,
+  Dice5, Flag, ImagePlus, Palette, Pencil, Plus, RotateCcw, Settings2, Ship,
+  Star, Trash2, Trophy, Upload, Waves, X,
 } from 'lucide-react';
 
 type Player = { id: string; name: string; color: string; pawnImage: string; position: number };
@@ -12,34 +12,64 @@ type GameState = { activePlayerIndex: number; diceValue: number | null; finished
 type SavedGame = { settings: Settings; game: GameState };
 
 const STORAGE_KEY = 'vecher-vmeste-v1';
-const pawns = ['#d3634b', '#4d8872', '#547da2'];
+const pawns = ['#ec3e51', '#268875', '#286bb5'];
 const art = [
-  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 300"><rect width="500" height="300" fill="#dbe7d5"/><circle cx="365" cy="72" r="35" fill="#e7b752"/><path d="M0 230 Q95 140 190 224 T390 190 T560 220 V300 H0" fill="#a9bd91"/><path d="M0 266 Q120 218 240 259 T500 240 V300 H0" fill="#809b78"/><g fill="#fff7df"><path d="M80 154h115v82H80z"/><path d="m68 155 69-49 70 49z"/><path d="M127 191h25v45h-25z"/></g><path d="M268 222q28-64 56 0m-28-44v62" stroke="#607e5a" stroke-width="9" fill="none" stroke-linecap="round"/></svg>',
-  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 300"><rect width="500" height="300" fill="#efd7bf"/><circle cx="251" cy="130" r="94" fill="#f4c96b"/><path d="M70 280q48-100 114 0m20 0q50-140 112 0m5 0q39-87 108 0" fill="#9f7659"/><g fill="#fff5df"><circle cx="195" cy="113" r="34"/><circle cx="263" cy="103" r="42"/><circle cx="316" cy="139" r="29"/></g><path d="M208 156q43 44 88 0" fill="none" stroke="#bc7657" stroke-width="8" stroke-linecap="round"/></svg>',
-  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 300"><rect width="500" height="300" fill="#d7e3e7"/><path d="M0 214q110-58 220 0t280 0v86H0" fill="#7196a2"/><path d="M0 243q96-37 196 0t304-3v60H0" fill="#547b87"/><circle cx="370" cy="69" r="38" fill="#e8ba6c"/><path d="M80 196l95-97 90 97z" fill="#f1e7d4"/><path d="m193 196 90-118 102 118z" fill="#f9f3e8"/><path d="m173 99 20-2 18 34-18-10z" fill="#c6765b"/></svg>',
-  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 300"><rect width="500" height="300" fill="#ead8c2"/><path d="M62 226q33-92 76 0 42-109 86 0 42-80 84 0 41-108 91 0v74H62z" fill="#bd8c67"/><path d="M110 226q23-39 49 0m74 0q23-43 47 0m71 0q21-40 45 0" fill="none" stroke="#fff2dc" stroke-width="8" stroke-linecap="round"/><circle cx="253" cy="89" r="43" fill="#e1aa52"/></svg>',
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 300"><rect width="500" height="300" rx="24" fill="#bdeafa"/><path d="M0 224q65-28 130 0t130 0 130 0 130 0v76H0z" fill="#168fc9"/><path d="M170 143h166v92H170z" fill="#a95124"/><path d="m154 145 98-76 101 76z" fill="#d97b29"/><path d="M213 164h40v71h-40zM275 164h39v35h-39z" fill="#f6d17b"/><path d="M190 143v-49m105 49V83" stroke="#5a3e36" stroke-width="8"/><path d="M196 96q38 6 58 43h-58zM301 89q-31 4-57 39h57z" fill="#fff4cf"/><circle cx="90" cy="72" r="28" fill="#ffdf66"/></svg>',
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 300"><rect width="500" height="300" rx="24" fill="#ffe8a2"/><path d="M56 239q94-33 188 0t200 0v61H56z" fill="#178fc0"/><path d="M140 225q40-84 83-7 38-91 77-7 40-86 79-4" fill="none" stroke="#de493c" stroke-width="18" stroke-linecap="round"/><circle cx="215" cy="139" r="39" fill="#e74a51"/><circle cx="286" cy="126" r="43" fill="#ecb43c"/><circle cx="354" cy="157" r="34" fill="#6359a5"/><path d="M203 112q-21-24-7-40m88 12q4-25 26-35m54 89q18-23 39-16" fill="none" stroke="#177b94" stroke-width="9" stroke-linecap="round"/></svg>',
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 300"><rect width="500" height="300" rx="24" fill="#d2f1f7"/><path d="M0 222q65-37 130 0t130 0 130 0 130 0v78H0z" fill="#087db7"/><path d="M55 88q30-34 60 0t60 0m173 24q30-34 60 0t60 0" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round"/><path d="M250 84v130m-4-115q-76-68-110-9 62-18 110 25m8-9q73-69 109-12-61-15-109 29" fill="none" stroke="#344f63" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/><path d="M190 214q60 23 120 0" fill="none" stroke="#f6b331" stroke-width="20"/><circle cx="250" cy="202" r="18" fill="#dd4c49"/></svg>',
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 300"><rect width="500" height="300" rx="24" fill="#d8f4fb"/><path d="M0 221q65-31 130 0t130 0 130 0 130 0v79H0z" fill="#1488ba"/><path d="M250 83c-27-42-82-11-45 23-54-12-72 50-21 59-33 35-5 77 32 55 10 44 63 46 70 0 43 22 70-20 34-55 53-9 34-71-20-59 37-34-17-65-50-23z" fill="#ef674f"/><circle cx="231" cy="136" r="5" fill="#173e55"/><circle cx="269" cy="136" r="5" fill="#173e55"/><path d="M235 155q15 12 30 0" fill="none" stroke="#173e55" stroke-width="5" stroke-linecap="round"/><path d="M123 80l10 20 22 3-16 15 4 22-20-11-19 11 4-22-16-15 22-3z" fill="#ffc844"/></svg>',
 ].map((svg) => `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`);
 const sampleQuestions = [
-  { question: 'Какой запах сразу напоминает тебе о доме?', image: art[0] },
-  { question: 'Придумай название для вашей семейной команды.', image: art[1] },
-  { question: 'В какое место ты бы отправился на выходные всей семьёй?', image: art[2] },
-  { question: 'Расскажи о маленькой вещи, которая делает день лучше.', image: art[3] },
-  { question: 'Кто в семье лучше всех рассказывает истории?', image: art[1] },
-  { question: 'Назови блюдо, которое обязательно должно быть на празднике.', image: art[0] },
+  'Придумай название для своего пиратского корабля.',
+  'Покажи, как одинокий пират делает зарядку.',
+  'Назови пять морских жителей.',
+  'Ты нашёл карту сокровищ! Покажи, как будешь радоваться кладу.',
+  'Изобрази, как разговаривает старый пиратский попугай.',
+  'Ты столкнулся с бандой! Прыгай от них на одной ноге.',
+  'Станцуй танец пирата на палубе.',
+  'Русалки отпустят тебя, если споёшь им песню.',
+  'Назови три моря, которые ты знаешь.',
+  'Представь себя акулой. Покажи, как она плавает.',
+  'Изобрази морское животное — пусть остальные угадают.',
+  'Придумай смешное имя для осьминога.',
+  'Куда капитан повезёт свою команду? Назови три места.',
+  'Покажи танец пиратского племени «Пумпа-ля».',
+].map((question, index) => ({ question, image: art[index % art.length] }));
+const desktopRoutePoints: Array<[number, number]> = [
+  [8, 90], [8, 82], [8, 74], [7, 66], [11, 58], [17, 54], [23, 50],
+  [28, 46], [30, 39], [34, 34], [39, 32], [42, 37], [43, 44], [45, 48],
+  [50, 46], [55, 43], [60, 36], [66, 31], [71, 32], [76, 37], [77, 44],
+  [74, 50], [69, 53], [63, 55], [58, 53], [53, 51], [49, 56], [47, 64],
+  [42, 68], [37, 68], [33, 70], [30, 65], [27, 72], [23, 80], [29, 82],
+  [36, 83], [43, 85], [50, 83], [57, 86], [64, 87], [70, 87], [76, 90],
 ];
 const initialSettings: Settings = {
   players: [
-    { id: 'p1', name: 'Маша', color: pawns[0], pawnImage: '', position: 0 },
-    { id: 'p2', name: 'Петя', color: pawns[1], pawnImage: '', position: 0 },
-    { id: 'p3', name: 'Бабушка', color: pawns[2], pawnImage: '', position: 0 },
+    { id: 'p1', name: 'Капитан', color: pawns[0], pawnImage: '', position: 0 },
+    { id: 'p2', name: 'Попугай', color: pawns[1], pawnImage: '', position: 0 },
+    { id: 'p3', name: 'Юнга', color: pawns[2], pawnImage: '', position: 0 },
   ],
   questions: sampleQuestions.map((item, i) => ({ ...item, id: `q${i + 1}` })),
-  boardLength: 24,
-  backgroundColor: '#e6ead9',
+  boardLength: 42,
+  backgroundColor: '#159bd1',
   backgroundImage: '',
 };
 const initialGame: GameState = { activePlayerIndex: 0, diceValue: null, finishedPlayerId: null, pendingQuestionId: null };
-const colorChoices = ['#d3634b', '#4d8872', '#547da2', '#d49a3c', '#956b92', '#dd8c65', '#59665a'];
+const colorChoices = ['#ec3e51', '#268875', '#286bb5', '#f2b52d', '#7655ae', '#e97432', '#234b61'];
+const previousQuestionPrompts = [
+  'Какой запах сразу напоминает тебе о доме?',
+  'Придумай название для вашей семейной команды.',
+  'В какое место ты бы отправился на выходные всей семьёй?',
+  'Расскажи о маленькой вещи, которая делает день лучше.',
+  'Кто в семье лучше всех рассказывает истории?',
+  'Назови блюдо, которое обязательно должно быть на празднике.',
+];
+const previousQuestionImageMarkers = ['%23dbe7d5', '%23efd7bf', '%23d7e3e7', '%23ead8c2', '%23efd7bf', '%23dbe7d5'];
+
+function getBoardColumns() {
+  if (typeof window === 'undefined') return 8;
+  return window.innerWidth <= 640 ? 4 : window.innerWidth <= 1023 ? 6 : 8;
+}
 
 function readSaved(): SavedGame | null {
   try {
@@ -47,6 +77,37 @@ function readSaved(): SavedGame | null {
     if (!value) return null;
     const parsed = JSON.parse(value) as SavedGame;
     if (!parsed.settings?.players || !parsed.settings.questions || !parsed.game) return null;
+    const isPreviousDefault = parsed.settings.boardLength === 24
+      && parsed.settings.backgroundColor === '#e6ead9'
+      && !parsed.settings.backgroundImage
+      && parsed.settings.players.length === 3
+      && parsed.settings.players.map((player) => player.name).join('|') === 'Маша|Петя|Бабушка'
+      && parsed.settings.players.every((player, index) => !player.pawnImage && player.color === ['#d3634b', '#4d8872', '#547da2'][index])
+      && parsed.settings.questions.length === previousQuestionPrompts.length
+      && parsed.settings.questions.every((question, index) => question.question === previousQuestionPrompts[index] && question.image.includes(previousQuestionImageMarkers[index]));
+    if (isPreviousDefault) {
+      return {
+        settings: {
+          ...initialSettings,
+          players: initialSettings.players.map((player, index) => ({
+            ...player,
+            position: Math.min(parsed.settings.players[index].position, initialSettings.boardLength - 1),
+          })),
+        },
+        game: { ...parsed.game, diceValue: null, finishedPlayerId: null, pendingQuestionId: null },
+      };
+    }
+    const isPreviousPirateDefault = parsed.settings.boardLength === 40
+      && parsed.settings.players.length === 3
+      && parsed.settings.players.map((player) => player.name).join('|') === 'Капитан|Попугай|Юнга'
+      && parsed.settings.questions.length === sampleQuestions.length
+      && parsed.settings.questions.every((question, index) => question.question === sampleQuestions[index].question);
+    if (isPreviousPirateDefault) {
+      return {
+        settings: { ...parsed.settings, boardLength: initialSettings.boardLength },
+        game: { ...parsed.game, finishedPlayerId: null },
+      };
+    }
     return parsed;
   } catch {
     return null;
@@ -84,6 +145,7 @@ function App() {
   const saved = useMemo(readSaved, []);
   const [settings, setSettings] = useState<Settings>(saved?.settings ?? initialSettings);
   const [game, setGame] = useState<GameState>(saved?.game ?? initialGame);
+  const [boardColumns, setBoardColumns] = useState(getBoardColumns);
   const [editorOpen, setEditorOpen] = useState(false);
   const [rolling, setRolling] = useState(false);
   const [storageMessage, setStorageMessage] = useState('');
@@ -101,10 +163,42 @@ function App() {
     }
   }, [settings, game]);
 
+  useEffect(() => {
+    const resizeBoard = () => setBoardColumns(getBoardColumns());
+    window.addEventListener('resize', resizeBoard);
+    return () => window.removeEventListener('resize', resizeBoard);
+  }, []);
+
   const activePlayer = settings.players[game.activePlayerIndex];
   const pendingCard = settings.questions.find((card) => card.id === game.pendingQuestionId);
   const winner = settings.players.find((player) => player.id === game.finishedPlayerId);
   const trackSpaces = Array.from({ length: settings.boardLength }, (_, index) => index);
+  const getMapPosition = (space: number) => {
+    if (boardColumns < 8) {
+      const rowCount = Math.ceil(settings.boardLength / boardColumns);
+      const rowFromBottom = Math.floor(space / boardColumns);
+      const columnOffset = space % boardColumns;
+      const column = rowFromBottom % 2 === 0 ? columnOffset : boardColumns - columnOffset - 1;
+      return {
+        x: ((column + 0.5) / boardColumns) * 100,
+        y: 100 - ((rowFromBottom + 0.5) / rowCount) * 100,
+      };
+    }
+    const progress = (space / Math.max(1, settings.boardLength - 1)) * (desktopRoutePoints.length - 1);
+    const startIndex = Math.floor(progress);
+    const endIndex = Math.min(startIndex + 1, desktopRoutePoints.length - 1);
+    const blend = progress - startIndex;
+    const [startX, startY] = desktopRoutePoints[startIndex];
+    const [endX, endY] = desktopRoutePoints[endIndex];
+    return {
+      x: startX + (endX - startX) * blend,
+      y: startY + (endY - startY) * blend,
+    };
+  };
+  const routePath = trackSpaces.map((space, index) => {
+    const { x, y } = getMapPosition(space);
+    return `${index === 0 ? 'M' : 'L'}${x} ${y}`;
+  }).join(' ');
 
   const updatePlayer = (id: string, changes: Partial<Player>) => setSettings((current) => ({
     ...current, players: current.players.map((player) => player.id === id ? { ...player, ...changes } : player),
@@ -162,11 +256,11 @@ function App() {
     setNewCardForm(false);
   };
 
-  return <main className="game-shell min-h-[100dvh] text-[#392e24]" data-testid="game-screen">
-    <header className="mx-auto flex max-w-7xl items-center justify-between px-4 py-4 sm:px-8 sm:py-6">
+  return <main className="game-shell pirate-app min-h-[100dvh] text-[#173e58]" data-testid="game-screen">
+    <header className="pirate-header flex w-full items-center justify-between px-3 py-3 sm:px-5">
       <div className="flex items-center gap-3">
-        <div className="brand-stamp"><Sparkles size={18} strokeWidth={2.2} /></div>
-        <div><div className="font-serif text-xl font-semibold leading-none tracking-tight sm:text-2xl">Вечер вместе</div><div className="mt-1 text-[10px] font-bold uppercase tracking-[.2em] text-[#8a7965]">семейная игра-ходилка</div></div>
+        <div className="brand-stamp"><Anchor size={19} strokeWidth={2.2} /></div>
+        <div><div className="brand-title font-serif text-xl font-semibold leading-none tracking-tight sm:text-2xl">Остров сокровищ</div><div className="brand-subtitle mt-1 text-[10px] font-bold uppercase tracking-[.2em] text-[#8a7965]">пиратская игра</div></div>
       </div>
       <div className="flex items-center gap-2 sm:gap-3">
         <button className="button-secondary desktop-new-game" onClick={() => setResetConfirm(true)} data-testid="button-new-game"><RotateCcw size={16} /> Новая игра</button>
@@ -175,70 +269,39 @@ function App() {
       </div>
     </header>
 
-    <section className="mx-auto max-w-7xl px-4 pb-6 sm:px-8 sm:pb-10">
-      <div className="mb-5 flex flex-col justify-between gap-4 md:mb-7 md:flex-row md:items-end">
-        <div className="enter-up">
-          <div className="eyebrow"><span className="eyebrow-dot" /> ПРАВИЛА ПРОСТЫЕ, ИСТОРИИ — ВАШИ</div>
-          <h1 className="mt-3 max-w-2xl font-serif text-[2.35rem] font-semibold leading-[1.05] tracking-[-.045em] sm:text-5xl">Кто первым доберётся<br className="hidden sm:block" /> до <span className="text-[#bd694d]">семейного финала?</span></h1>
-          <p className="mt-3 max-w-lg text-sm leading-6 text-[#796d5e] sm:text-base">Бросайте кубик, двигайтесь по дорожке и отвечайте на вопросы, которые сближают.</p>
-        </div>
-        <div className="howto-strip enter-up" style={{ animationDelay: '100ms' }}>
-          <div className="howto-item"><span>01</span><div>Брось<br />кубик</div></div><ChevronRight className="text-[#b5a58e]" size={16} />
-          <div className="howto-item"><span>02</span><div>Возьми<br />вопрос</div></div><ChevronRight className="text-[#b5a58e]" size={16} />
-          <div className="howto-item"><span>03</span><div>Передай<br />ход</div></div>
-        </div>
-      </div>
+    <section className="pirate-stage w-full px-2 pb-2 sm:px-4 sm:pb-3">
 
-      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_310px] lg:gap-7">
-        <div className="min-w-0">
-          <div className="board-frame">
-            <div className="board-topline"><div className="flex items-center gap-2"><span className="board-pin" /> <span>ДОРОЖКА К ВЕЧЕРУ</span></div><div className="text-[10px] font-bold tracking-[.14em] text-[#817967]">{settings.boardLength} ШАГОВ</div></div>
-            <div className="board-paper" style={{ '--board-color': settings.backgroundColor, '--board-image': settings.backgroundImage ? `url("${settings.backgroundImage}")` : 'none' } as CSSProperties} data-testid="game-board">
-              <div className="track-grid" style={{ '--track-columns': settings.boardLength > 30 ? 8 : 6 } as CSSProperties}>
-                {trackSpaces.map((space) => {
-                  const onSpace = settings.players.filter((player) => player.position === space);
-                  const start = space === 0;
-                  const finish = space === settings.boardLength - 1;
-                  return <div className={`track-cell ${start ? 'start-cell' : ''} ${finish ? 'finish-cell' : ''}`} key={space} data-testid={`board-space-${space}`}>
-                    <span className="space-number">{start ? 'СТАРТ' : finish ? 'ФИНИШ' : String(space).padStart(2, '0')}</span>
-                    <div className="pawn-stack">{onSpace.map((player) => <Pawn key={player.id} player={player} size="small" />)}</div>
-                    {finish && <Trophy className="finish-icon" size={15} />}
-                  </div>;
-                })}
-              </div>
-              <div className="board-note"><Sparkles size={13} /> Здесь ваш маршрут, воспоминания и немного удачи</div>
-            </div>
-            <div className="board-foot"><span><CircleHelp size={14} /> Финиш — на последней клетке</span><span>СЕЙЧАС ХОДИТ {activePlayer?.name?.toLocaleUpperCase('ru')}</span></div>
-          </div>
-          <div className="below-board">
-            <div className="turn-card">
-              <div className="turn-player">
-                <Pawn player={activePlayer} />
-                <div><div className="turn-label">ХОД ИГРОКА</div><div className="turn-name" data-testid="text-active-player">{activePlayer?.name}</div></div>
-              </div>
-              <div className="turn-progress"><div className="progress-track"><span style={{ width: `${((activePlayer?.position ?? 0) / (settings.boardLength - 1)) * 100}%`, backgroundColor: activePlayer?.color }} /></div><div className="progress-caption"><span>Шаг {activePlayer?.position ?? 0}</span><span>из {settings.boardLength - 1}</span></div></div>
-              <div className="turn-action"><DieFace value={game.diceValue} rolling={rolling} /><button className="roll-button" onClick={roll} disabled={rolling || !!game.pendingQuestionId || !!game.finishedPlayerId || settings.questions.length === 0} data-testid="button-roll-die">{rolling ? 'Бросаем…' : settings.questions.length === 0 ? 'Добавьте вопрос' : 'Бросить кубик'}<span><Dice5 size={17} /></span></button></div>
-            </div>
-            <div className="mobile-player-list">
-              {settings.players.map((player, index) => <div key={player.id} className={`mobile-player ${index === game.activePlayerIndex && !winner ? 'is-active' : ''}`} data-testid={`player-status-${player.id}`}><Pawn player={player} size="small" /><span>{player.name}</span><b>{player.position}</b></div>)}
-            </div>
+      <div className="pirate-board-column">
+        <div className="board-frame board-frame-full">
+          <div className="board-topline"><div className="flex items-center gap-2"><span className="board-pin" /> <span>МАРШРУТ К СОКРОВИЩАМ</span></div><div className="text-[10px] font-bold tracking-[.14em] text-[#817967]">{settings.boardLength - 2} ШАГОВ</div></div>
+          <div className="board-paper map-board" style={{ '--board-color': settings.backgroundColor, '--board-image': settings.backgroundImage ? `url("${settings.backgroundImage}")` : 'none' } as CSSProperties} data-testid="game-board">
+            <svg className="route-dashes map-route" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d={routePath} vectorEffect="non-scaling-stroke" /></svg>
+            <div className="map-island map-island-north" aria-hidden="true"><span /></div>
+            <Ship className="map-ship" aria-hidden="true" />
+            <Compass className="map-compass" aria-hidden="true" />
+            <Waves className="map-waves" aria-hidden="true" />
+            {trackSpaces.map((space) => {
+              const onSpace = settings.players.filter((player) => player.position === space);
+              const start = space === 0;
+              const finish = space === settings.boardLength - 1;
+              const position = getMapPosition(space);
+              const special = !start && !finish && (space % 4 === 0 || space === 6);
+              return <div className={`track-cell map-cell ${start ? 'start-cell' : ''} ${finish ? 'finish-cell' : ''} ${special ? 'special-cell' : ''}`} style={{ left: `${position.x}%`, top: `${position.y}%` }} key={space} data-testid={`board-space-${space}`}>
+                <span className="space-number">{start ? 'СТАРТ' : finish ? 'ФИНИШ' : String(space)}{special && <Star className="space-star" size={14} fill="currentColor" />}</span>
+                <div className="pawn-stack">{onSpace.map((player) => <Pawn key={player.id} player={player} size="small" />)}</div>
+                {finish && <Flag className="finish-icon" size={15} />}
+              </div>;
+            })}
           </div>
         </div>
-        <aside className="side-column">
-          <div className="player-panel">
-            <div className="panel-heading"><div><div className="eyebrow">ЗА ИГРОВЫМ СТОЛОМ</div><h2 className="font-serif text-2xl font-semibold">Игроки</h2></div><span className="player-count">03</span></div>
-            <div className="player-list">
-              {settings.players.map((player, index) => <div key={player.id} className={`player-row ${index === game.activePlayerIndex && !winner ? 'is-active' : ''}`} data-testid={`player-row-${player.id}`}>
-                <Pawn player={player} />
-                <div className="min-w-0 flex-1"><div className="flex items-center gap-2"><span className="truncate font-semibold">{player.name}</span>{index === game.activePlayerIndex && !winner && <span className="active-tag">ХОД</span>}</div><div className="player-row-sub">клетка {player.position} из {settings.boardLength - 1}</div></div>
-                <div className="player-score">{player.position}<small>шагов</small></div>
-              </div>)}
-            </div>
-            <button className="edit-players" onClick={() => setEditorOpen(true)} data-testid="button-edit-players"><Pencil size={14} /> Знакомые лица за столом</button>
+        <div className="turn-card map-turn-card">
+          <div className="turn-player">
+            <Pawn player={activePlayer} />
+            <div><div className="turn-label">ХОД ИГРОКА</div><div className="turn-name" data-testid="text-active-player">{activePlayer?.name}</div></div>
           </div>
-          <div className="side-tip"><div className="tip-icon"><BookOpen size={18} /></div><div><strong>Не спешите отвечать</strong><p>Иногда самый интересный ход — это хорошая история.</p></div></div>
-          <button className="reset-link" onClick={() => setResetConfirm(true)} data-testid="button-reset-game"><RotateCcw size={14} /> Начать сначала</button>
-        </aside>
+          <div className="turn-progress"><div className="progress-track"><span style={{ width: `${((activePlayer?.position ?? 0) / (settings.boardLength - 1)) * 100}%`, backgroundColor: activePlayer?.color }} /></div><div className="progress-caption"><span>Шаг {activePlayer?.position ?? 0}</span><span>из {settings.boardLength - 1}</span></div></div>
+          <div className="turn-action"><DieFace value={game.diceValue} rolling={rolling} /><button className="roll-button" onClick={roll} disabled={rolling || !!game.pendingQuestionId || !!game.finishedPlayerId || settings.questions.length === 0} data-testid="button-roll-die">{rolling ? 'Бросаем…' : settings.questions.length === 0 ? 'Добавьте вопрос' : 'Бросить кубик'}<span><Dice5 size={17} /></span></button></div>
+        </div>
       </div>
       {storageMessage && <div className="feedback error-feedback" role="alert" data-testid="status-storage-error">{storageMessage}</div>}
     </section>
@@ -248,33 +311,33 @@ function App() {
         <button className="modal-close" onClick={closeQuestion} aria-label="Закрыть вопрос" data-testid="button-close-question"><X size={20} /></button>
         <div className="question-image" style={{ backgroundImage: `url("${pendingCard.image || art[0]}")` }} />
         <div className="question-content">
-          <div className="eyebrow"><span className="eyebrow-dot" /> ВОПРОС ДЛЯ {activePlayer?.name?.toLocaleUpperCase('ru')}</div>
+          <div className="eyebrow"><span className="eyebrow-dot" /> ПИРАТСКОЕ ЗАДАНИЕ ДЛЯ {activePlayer?.name?.toLocaleUpperCase('ru')}</div>
           <h2 id="question-title" className="font-serif text-3xl font-semibold leading-tight sm:text-[2.5rem]" data-testid="text-question">{pendingCard.question}</h2>
           <div className="question-result"><span className="result-number">{game.diceValue}</span><span>клет{game.diceValue === 1 ? 'ку' : 'ок'} вперёд</span>{winner && <span className="winner-mini"><Trophy size={14} /> На финише!</span>}</div>
-          <button className="button-primary question-next" onClick={closeQuestion} data-testid="button-next-turn">{winner ? 'К семейному финалу' : 'Передать ход'} <ChevronRight size={18} /></button>
+          <button className="button-primary question-next" onClick={closeQuestion} data-testid="button-next-turn">{winner ? 'К сокровищам!' : 'Передать ход'} <ChevronRight size={18} /></button>
         </div>
       </section>
     </div>}
 
     {winner && !game.pendingQuestionId && <div className="overlay" role="presentation">
       <section className="winner-modal enter-up" role="dialog" aria-modal="true" data-testid="winner-modal">
-        <div className="winner-medal"><Trophy size={30} /></div><div className="eyebrow justify-center">СЕМЕЙНЫЙ ФИНИШ</div>
-        <h2 className="font-serif text-4xl font-semibold" data-testid="text-winner">{winner.name} добрался первым!</h2>
-        <p>Самое время выбрать любимую историю вечера.</p>
+        <div className="winner-medal"><Trophy size={30} /></div><div className="eyebrow justify-center">КЛАД НАЙДЕН</div>
+        <h2 className="font-serif text-4xl font-semibold" data-testid="text-winner">{winner.name} первым добрался до сокровищ!</h2>
+        <p>Капитанский сундук уже открыт — победа за тобой!</p>
         <div className="winner-actions"><button className="button-primary" onClick={resetGame} data-testid="button-play-again"><RotateCcw size={16} /> Сыграть ещё раз</button><button className="button-secondary" onClick={() => { setGame((current) => ({ ...current, finishedPlayerId: null })); setEditorOpen(true); }} data-testid="button-edit-after-win"><Pencil size={16} /> Изменить игру</button></div>
       </section>
     </div>}
 
     {resetConfirm && <div className="overlay" role="presentation"><section className="confirm-modal enter-up" role="dialog" aria-modal="true" data-testid="confirm-reset-modal">
-      <button className="modal-close" onClick={() => setResetConfirm(false)} aria-label="Закрыть" data-testid="button-cancel-reset"><X size={20} /></button><div className="eyebrow">НОВАЯ ПАРТИЯ</div><h2 className="font-serif text-3xl font-semibold">Начать с чистого листа?</h2><p>Фишки вернутся на старт. Имена, вопросы и оформление останутся.</p><div className="confirm-actions"><button className="button-secondary" onClick={() => setResetConfirm(false)} data-testid="button-keep-playing">Остаться в игре</button><button className="button-primary" onClick={resetGame} data-testid="button-confirm-reset"><RotateCcw size={16} /> Начать заново</button></div>
+      <button className="modal-close" onClick={() => setResetConfirm(false)} aria-label="Закрыть" data-testid="button-cancel-reset"><X size={20} /></button><div className="eyebrow">НОВАЯ ЭКСПЕДИЦИЯ</div><h2 className="font-serif text-3xl font-semibold">Снова в море?</h2><p>Фишки вернутся на старт. Имена, задания и оформление останутся.</p><div className="confirm-actions"><button className="button-secondary" onClick={() => setResetConfirm(false)} data-testid="button-keep-playing">Остаться в игре</button><button className="button-primary" onClick={resetGame} data-testid="button-confirm-reset"><RotateCcw size={16} /> Выйти в море</button></div>
     </section></div>}
 
     {editorOpen && <div className="editor-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setEditorOpen(false); }}>
       <section className="editor-panel" role="dialog" aria-modal="true" aria-labelledby="editor-title" data-testid="editor-panel">
-        <header className="editor-header"><div><div className="eyebrow"><span className="eyebrow-dot" /> ВАШ ВЕЧЕР — ВАШИ ПРАВИЛА</div><h2 id="editor-title" className="font-serif text-3xl font-semibold">Настройка игры</h2><p>Поменяйте детали — всё сохранится в этом браузере.</p></div><button className="editor-close" onClick={() => setEditorOpen(false)} aria-label="Закрыть редактор" data-testid="button-close-editor"><X size={21} /></button></header>
+        <header className="editor-header"><div><div className="eyebrow"><span className="eyebrow-dot" /> ГОТОВИМ ЭКСПЕДИЦИЮ</div><h2 id="editor-title" className="font-serif text-3xl font-semibold">Настроить игру</h2><p>Команда, задания и карта сокровищ — всё твоё.</p></div><button className="editor-close" onClick={() => setEditorOpen(false)} aria-label="Закрыть редактор" data-testid="button-close-editor"><X size={21} /></button></header>
         <div className="editor-scroll">
           {uploadMessage && <div className="feedback error-feedback" role="alert" data-testid="status-upload-error">{uploadMessage}<button onClick={() => setUploadMessage('')} aria-label="Скрыть сообщение"><X size={14} /></button></div>}
-          <section className="editor-section"><div className="section-title"><span className="section-index">01</span><div><h3>Игроки</h3><p>Три фишки, три имени и три характера.</p></div></div>
+          <section className="editor-section"><div className="section-title"><span className="section-index">01</span><div><h3>Экипаж</h3><p>Три пирата, три имени и три фишки.</p></div></div>
             <div className="editor-players">{settings.players.map((player, index) => <div className="editor-player" key={player.id} data-testid={`editor-player-${player.id}`}>
               <div className="editor-player-top"><Pawn player={player} /><div className="player-edit-label">ИГРОК {index + 1}</div><button className="clear-image" onClick={() => updatePlayer(player.id, { pawnImage: '' })} disabled={!player.pawnImage} title="Убрать изображение" data-testid={`button-clear-pawn-${player.id}`}><X size={14} /></button></div>
               <label className="field-label">Имя игрока<input value={player.name} maxLength={24} onChange={(event) => updatePlayer(player.id, { name: event.target.value || `Игрок ${index + 1}` })} data-testid={`input-player-name-${player.id}`} /></label>
@@ -283,14 +346,14 @@ function App() {
               <label className="upload-line"><ImagePlus size={15} /><span>{player.pawnImage ? 'Заменить фото фишки' : 'Добавить фото фишки'}</span><input type="file" accept="image/*" onChange={(event) => { handleFile(event.target.files?.[0], (image) => updatePlayer(player.id, { pawnImage: image })); event.currentTarget.value = ''; }} data-testid={`input-pawn-image-${player.id}`} /></label>
             </div>)}</div>
           </section>
-          <section className="editor-section"><div className="section-title"><span className="section-index">02</span><div><h3>Игровое поле</h3><p>Выберите длину и сделайте дорожку своей.</p></div></div>
-            <div className="settings-card"><label className="field-label board-length">Длина дорожки <strong data-testid="text-board-length">{settings.boardLength} клеток</strong><input type="range" min="12" max="48" step="1" value={settings.boardLength} onChange={(event) => setSettings((current) => ({ ...current, boardLength: Number(event.target.value), players: current.players.map((player) => ({ ...player, position: Math.min(player.position, Number(event.target.value) - 1) })) }))} data-testid="input-board-length" /></label>
-              <div className="field-label">Цвет фона<div className="background-color-row"><label className="large-color"><input type="color" value={settings.backgroundColor} onChange={(event) => setSettings((current) => ({ ...current, backgroundColor: event.target.value, backgroundImage: '' }))} data-testid="input-board-color" /><span style={{ backgroundColor: settings.backgroundColor }} /></label><span>Выберите цвет дорожки</span></div></div>
-              <label className="upload-box"><Upload size={17} /><span>{settings.backgroundImage ? 'Поменять изображение фона' : 'Загрузить изображение фона'}</span><small>JPG, PNG, WEBP · до 1,2 МБ</small><input type="file" accept="image/*" onChange={(event) => { handleFile(event.target.files?.[0], (image) => setSettings((current) => ({ ...current, backgroundImage: image }))); event.currentTarget.value = ''; }} data-testid="input-board-image" /></label>
+          <section className="editor-section"><div className="section-title"><span className="section-index">02</span><div><h3>Карта и маршрут</h3><p>Выбери длину пути и добавь свой фон, когда будешь готова.</p></div></div>
+            <div className="settings-card"><label className="field-label board-length">Длина маршрута <strong data-testid="text-board-length">{settings.boardLength - 2} шагов</strong><input type="range" min="12" max="48" step="1" value={settings.boardLength} onChange={(event) => setSettings((current) => ({ ...current, boardLength: Number(event.target.value), players: current.players.map((player) => ({ ...player, position: Math.min(player.position, Number(event.target.value) - 1) })) }))} data-testid="input-board-length" /></label>
+              <div className="field-label">Цвет моря<div className="background-color-row"><label className="large-color"><input type="color" value={settings.backgroundColor} onChange={(event) => setSettings((current) => ({ ...current, backgroundColor: event.target.value, backgroundImage: '' }))} data-testid="input-board-color" /><span style={{ backgroundColor: settings.backgroundColor }} /></label><span>Можно заменить своим фоном</span></div></div>
+              <label className="upload-box"><Upload size={17} /><span>{settings.backgroundImage ? 'Поменять изображение фона' : 'Добавить свой фон'}</span><small>JPG, PNG, WEBP · до 1,2 МБ</small><input type="file" accept="image/*" onChange={(event) => { handleFile(event.target.files?.[0], (image) => setSettings((current) => ({ ...current, backgroundImage: image }))); event.currentTarget.value = ''; }} data-testid="input-board-image" /></label>
               {settings.backgroundImage && <button className="remove-image" onClick={() => setSettings((current) => ({ ...current, backgroundImage: '' }))} data-testid="button-remove-board-image"><Trash2 size={14} /> Убрать изображение фона</button>}
             </div>
           </section>
-          <section className="editor-section"><div className="section-title"><span className="section-index">03</span><div><h3>Карточки вопросов</h3><p>Вопросы для разговоров, которые хочется продолжать.</p></div></div>
+          <section className="editor-section"><div className="section-title"><span className="section-index">03</span><div><h3>Карточки заданий</h3><p>Пиратские вопросы и испытания для всей команды.</p></div></div>
             <div className="question-editor-list">{settings.questions.map((card, index) => <article className="question-editor" key={card.id} data-testid={`editor-question-${card.id}`}>
               <div className="question-thumb" style={{ backgroundImage: `url("${card.image || art[index % art.length]}")` }} />
               <div className="question-edit-body"><span className="player-edit-label">КАРТОЧКА {String(index + 1).padStart(2, '0')}</span><textarea value={card.question} rows={2} maxLength={180} onChange={(event) => updateQuestion(card.id, { question: event.target.value })} aria-label={`Текст вопроса ${index + 1}`} data-testid={`input-question-${card.id}`} /><label className="upload-line compact"><ImagePlus size={14} /><span>Поменять картинку</span><input type="file" accept="image/*" onChange={(event) => { handleFile(event.target.files?.[0], (image) => updateQuestion(card.id, { image })); event.currentTarget.value = ''; }} data-testid={`input-question-image-${card.id}`} /></label></div>
@@ -301,7 +364,7 @@ function App() {
           </section>
           <div className="save-note"><Check size={15} /> Изменения сохраняются автоматически</div>
         </div>
-        <footer className="editor-footer"><span><Sparkles size={15} /> Всё готово к семейному вечеру</span><button className="button-primary" onClick={() => setEditorOpen(false)} data-testid="button-done-editing">Готово <ChevronDown size={16} /></button></footer>
+        <footer className="editor-footer"><span><Ship size={15} /> Корабль готов к плаванию</span><button className="button-primary" onClick={() => setEditorOpen(false)} data-testid="button-done-editing">Готово <ChevronDown size={16} /></button></footer>
       </section>
     </div>}
   </main>;

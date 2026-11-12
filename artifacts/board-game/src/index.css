@@ -79,74 +79,47 @@
   --elevate-1: rgba(0, 0, 0, 0.03);
   --elevate-2: rgba(0, 0, 0, 0.08);
 
-  --background: red; /*replace with H S L */
+  --background: 47 72% 96%;
+  --foreground: 202 58% 18%;
+  --border: 199 34% 78%;
+  --card: 48 80% 98%;
+  --card-foreground: 202 58% 18%;
+  --card-border: 199 34% 78%;
+  --sidebar: 47 72% 96%;
+  --sidebar-foreground: 202 58% 18%;
+  --sidebar-border: 199 34% 78%;
+  --sidebar-primary: 201 82% 38%;
+  --sidebar-primary-foreground: 0 0% 100%;
+  --sidebar-accent: 46 93% 58%;
+  --sidebar-accent-foreground: 202 58% 18%;
+  --sidebar-ring: 201 82% 38%;
+  --popover: 48 80% 98%;
+  --popover-foreground: 202 58% 18%;
+  --popover-border: 199 34% 78%;
+  --primary: 201 82% 38%;
+  --primary-foreground: 0 0% 100%;
+  --secondary: 46 93% 58%;
+  --secondary-foreground: 202 58% 18%;
+  --muted: 195 45% 91%;
+  --muted-foreground: 202 25% 38%;
+  --accent: 5 78% 55%;
+  --accent-foreground: 0 0% 100%;
+  --destructive: 0 72% 48%;
+  --destructive-foreground: 0 0% 100%;
+  --input: 199 34% 78%;
+  --ring: 201 82% 38%;
+  --chart-1: 201 82% 38%;
+  --chart-2: 46 93% 58%;
+  --chart-3: 5 78% 55%;
+  --chart-4: 164 56% 38%;
+  --chart-5: 259 43% 52%;
 
-  --foreground: red; /*replace with H S L */
-
-  --border: red; /*replace with H S L */
-
-  --card: red; /*replace with H S L */
-
-  --card-foreground: red; /*replace with H S L */
-
-  --card-border: red; /*replace with H S L */
-
-  --sidebar: red; /*replace with H S L */
-
-  --sidebar-foreground: red; /*replace with H S L */
-
-  --sidebar-border: red; /*replace with H S L */
-
-  --sidebar-primary: red; /*replace with H S L */
-
-  --sidebar-primary-foreground: red; /*replace with H S L */
-
-  --sidebar-accent: red; /*replace with H S L */
-
-  --sidebar-accent-foreground: red; /*replace with H S L */
-
-  --sidebar-ring: red; /*replace with H S L */
-
-  --popover: red; /*replace with H S L */
-
-  --popover-foreground: red; /*replace with H S L */
-
-  --popover-border: red; /*replace with H S L */
-
-  --primary: red; /*replace with H S L */
-
-  --primary-foreground: red; /*replace with H S L */
-
-  --secondary: red; /*replace with H S L */
-
-  --secondary-foreground: red; /*replace with H S L */
-
-  --muted: red; /*replace with H S L */
-
-  --muted-foreground: red; /*replace with H S L */
-
-  --accent: red; /*replace with H S L */
-
-  --accent-foreground: red; /*replace with H S L */
-
-  --destructive: red; /*replace with H S L */
-
-  --destructive-foreground: red; /*replace with H S L */
-
-  --input: red; /*replace with H S L */
-  --ring: red; /*replace with H S L */
-  --chart-1: red; /*replace with H S L */
-  --chart-2: red; /*replace with H S L */
-  --chart-3: red; /*replace with H S L */
-  --chart-4: red; /*replace with H S L */
-  --chart-5: red; /*replace with H S L */
-
-  --app-font-sans: 'Inter', sans-serif;
-  --app-font-serif: Georgia, serif;
+  --app-font-sans: 'DM Sans', sans-serif;
+  --app-font-serif: 'Fraunces', Georgia, serif;
   --app-font-mono: Menlo, monospace;
   --radius: 0.5rem; /* 8px */
-  --shadow-2xs: 0px 2px 0px 0px hsl(202.8169 89.1213% 53.1373% / 0); /*replace with H S L */
-  --shadow-xs: 0px 2px 0px 0px hsl(202.8169 89.1213% 53.1373% / 0); /*replace with H S L */
+  --shadow-2xs: 0px 2px 0px 0px hsl(202.8169 89.1213% 53.1373% / 0);
+  --shadow-xs: 0px 2px 0px 0px hsl(202.8169 89.1213% 53.1373% / 0);
   --shadow-sm:
     0px 2px 0px 0px hsl(202.8169 89.1213% 53.1373% / 0),
     0px 1px 2px -1px hsl(202.8169 89.1213% 53.1373% / 0);
@@ -228,68 +201,41 @@
   --elevate-1: rgba(255, 255, 255, 0.04);
   --elevate-2: rgba(255, 255, 255, 0.09);
 
-  --background: red; /*replace with H S L */
-
-  --foreground: red; /*replace with H S L */
-
-  --border: red; /*replace with H S L */
-
-  --card: red; /*replace with H S L */
-
-  --card-foreground: red; /*replace with H S L */
-
-  --card-border: red; /*replace with H S L */
-
-  --sidebar: red; /*replace with H S L */
-
-  --sidebar-foreground: red; /*replace with H S L */
-
-  --sidebar-border: red; /*replace with H S L */
-
-  --sidebar-primary: red; /*replace with H S L */
-
-  --sidebar-primary-foreground: red; /*replace with H S L */
-
-  --sidebar-accent: red; /*replace with H S L */
-
-  --sidebar-accent-foreground: red; /*replace with H S L */
-
-  --sidebar-ring: red; /*replace with H S L */
-
-  --popover: red; /*replace with H S L */
-
-  --popover-foreground: red; /*replace with H S L */
-
-  --popover-border: red; /*replace with H S L */
-
-  --primary: red; /*replace with H S L */
-
-  --primary-foreground: red; /*replace with H S L */
-
-  --secondary: red; /*replace with H S L */
-
-  --secondary-foreground: red; /*replace with H S L */
-
-  --muted: red; /*replace with H S L */
-
-  --muted-foreground: red; /*replace with H S L */
-
-  --accent: red; /*replace with H S L */
-
-  --accent-foreground: red; /*replace with H S L */
-
-  --destructive: red; /*replace with H S L */
-
-  --destructive-foreground: red; /*replace with H S L */
-
-  /* Used as the border around inputs. Dark mode: Should be a border that is light enough to have high contrast when rendered on a --card background. More contrast than standard --border */
-  --input: red; /*replace with H S L */
-  --ring: red; /*replace with H S L */
-  --chart-1: red; /*replace with H S L */
-  --chart-2: red; /*replace with H S L */
-  --chart-3: red; /*replace with H S L */
-  --chart-4: red; /*replace with H S L */
-  --chart-5: red; /*replace with H S L */
+  --background: 202 55% 13%;
+  --foreground: 47 72% 96%;
+  --border: 201 32% 30%;
+  --card: 202 48% 17%;
+  --card-foreground: 47 72% 96%;
+  --card-border: 201 32% 30%;
+  --sidebar: 202 55% 13%;
+  --sidebar-foreground: 47 72% 96%;
+  --sidebar-border: 201 32% 30%;
+  --sidebar-primary: 201 82% 55%;
+  --sidebar-primary-foreground: 202 55% 13%;
+  --sidebar-accent: 46 93% 58%;
+  --sidebar-accent-foreground: 202 55% 13%;
+  --sidebar-ring: 201 82% 55%;
+  --popover: 202 48% 17%;
+  --popover-foreground: 47 72% 96%;
+  --popover-border: 201 32% 30%;
+  --primary: 201 82% 55%;
+  --primary-foreground: 202 55% 13%;
+  --secondary: 46 93% 58%;
+  --secondary-foreground: 202 55% 13%;
+  --muted: 202 38% 23%;
+  --muted-foreground: 198 20% 74%;
+  --accent: 5 78% 61%;
+  --accent-foreground: 202 55% 13%;
+  --destructive: 0 72% 58%;
+  --destructive-foreground: 0 0% 100%;
+  /* Used as the border around inputs. Keep enough contrast over the dark card. */
+  --input: 201 32% 30%;
+  --ring: 201 82% 55%;
+  --chart-1: 201 82% 55%;
+  --chart-2: 46 93% 58%;
+  --chart-3: 5 78% 61%;
+  --chart-4: 164 56% 53%;
+  --chart-5: 259 43% 68%;
 
   --shadow-2xs: 0px 2px 0px 0px hsl(202.8169 89.1213% 53.1373% / 0);
   --shadow-xs: 0px 2px 0px 0px hsl(202.8169 89.1213% 53.1373% / 0);
@@ -784,4 +730,499 @@
 
 @media (min-width: 641px) {
   .mobile-new-game { display: none !important; }
+}
+
+/* Pirate map palette: keep the sea as a flat editable color, with no preset image. */
+body { background: #eef7f8; color: #173e58; }
+.game-shell {
+  color: #173e58;
+  background: #eef7f8;
+  background-image: none;
+}
+.game-shell::before { display: none; }
+.brand-stamp {
+  border-color: #dbb52e;
+  color: #153f59;
+  background: #ffda55;
+  box-shadow: 0 3px 0 #c89520;
+}
+.button-primary {
+  color: #173e58;
+  background: #ffd44c;
+  box-shadow: 0 4px 0 #d3a624, 0 8px 18px rgba(48, 79, 79, .13);
+}
+.button-primary:hover:not(:disabled) {
+  background: #ffdf70;
+  box-shadow: 0 6px 0 #d3a624, 0 10px 20px rgba(48, 79, 79, .16);
+}
+.button-primary:active:not(:disabled) { box-shadow: 0 2px 0 #d3a624; }
+.button-secondary {
+  color: #17445f;
+  border-color: #b8d4dc;
+  background: #fffdf5;
+}
+.button-secondary:hover { background: #fff4cb; }
+.eyebrow { color: #32647b; }
+.eyebrow-dot { background: #ee6043; box-shadow: 0 0 0 3px #ffd782; }
+.howto-strip {
+  border-color: #d5c36e;
+  background: #fff6cf;
+  box-shadow: 0 5px 18px rgba(21, 91, 118, .07);
+}
+.howto-item { color: #244d62; }
+.howto-item span { color: #17465e; background: #ffdc61; }
+.board-frame {
+  border-color: #0a6896;
+  background: #fff9dd;
+  box-shadow: 0 13px 32px rgba(17, 87, 116, .13), 0 3px 0 #0b6795;
+}
+.board-topline, .board-foot { color: #244e67; background: #fff7d5; }
+.board-pin { background: #ef5a41; box-shadow: 0 0 0 3px #ffe296; }
+.board-paper {
+  background-color: var(--board-color, #159bd1);
+  background-image: var(--board-image, none);
+  background-size: cover;
+  background-position: center;
+  border-color: rgba(7, 82, 126, .28);
+}
+.board-paper::before { display: none; }
+.track-grid { align-items: stretch; }
+.route-dashes {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+.route-dashes path {
+  fill: none;
+  stroke: #fff6d6;
+  stroke-width: 4;
+  stroke-dasharray: 8 9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 1px 1px rgba(5, 82, 117, .28));
+}
+.track-cell {
+  z-index: 1;
+  min-height: 64px;
+  justify-content: center;
+  align-items: center;
+  gap: 2px;
+  border: 2px solid #d7e5e6;
+  border-radius: 50%;
+  padding: 6px 4px;
+  background: #fffdf4;
+  box-shadow: 0 3px 0 rgba(7, 71, 101, .2);
+  transform: none;
+}
+.track-cell:nth-child(4n + 2),
+.track-cell:nth-child(4n + 3),
+.track-cell:nth-child(4n) { background: #fffdf4; }
+.track-cell.special-cell {
+  overflow: visible;
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+}
+.track-cell.special-cell::before {
+  content: '';
+  position: absolute;
+  inset: 0 7px;
+  z-index: 0;
+  background: #ffd34b;
+  clip-path: polygon(50% 0%, 62% 32%, 97% 35%, 70% 57%, 80% 94%, 50% 75%, 20% 94%, 30% 57%, 3% 35%, 38% 32%);
+  filter: drop-shadow(0 3px 0 rgba(142, 93, 8, .32));
+}
+.track-cell.start-cell {
+  border-color: #f6bd42;
+  background: #ee4e46;
+  box-shadow: 0 3px 0 #a9313a;
+}
+.track-cell.finish-cell {
+  border-color: #e5a623;
+  background: #ffd653;
+  box-shadow: 0 3px 0 #c48d1b;
+}
+.space-number {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  color: #17445f;
+  font-family: var(--app-font-sans);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0;
+}
+.space-star { color: #d77b18; }
+.special-cell .space-number { position: relative; z-index: 1; color: #80421a; }
+.start-cell .space-number { color: #fffbed; font-size: 9px; }
+.finish-cell .space-number { color: #77451a; font-size: 8px; }
+.start-cell .pawn-stack, .finish-cell .pawn-stack, .special-cell .pawn-stack { position: relative; z-index: 1; }
+.pawn-stack { justify-content: center; }
+.pawn {
+  border-color: #fff9de;
+  box-shadow: 0 3px 7px rgba(19, 55, 71, .24);
+}
+.finish-icon { color: #a1482d; }
+.board-note {
+  width: fit-content;
+  margin: 18px auto 0;
+  border: 1px solid rgba(255, 247, 205, .56);
+  border-radius: 999px;
+  padding: 6px 13px;
+  color: #fff8da;
+  background: rgba(6, 93, 143, .38);
+  font-family: var(--app-font-sans);
+  font-size: 11px;
+  font-style: normal;
+  font-weight: 700;
+}
+.board-foot span:last-child { color: #b34739; }
+.turn-card {
+  border-color: #c7dce0;
+  background: #fff9e4;
+  box-shadow: 0 6px 18px rgba(16, 86, 112, .08);
+}
+.turn-label, .player-edit-label { color: #547c8d; }
+.turn-name { color: #173e58; }
+.progress-track { background: #d8e9e8; }
+.die {
+  border-color: #c8dadd;
+  background: #fffdf4;
+  box-shadow: 0 3px 0 #a8cbd3;
+}
+.die i { background: #e54e42; }
+.roll-button {
+  color: #fffdf1;
+  background: #087ba9;
+  box-shadow: 0 3px 0 #075a7e;
+}
+.roll-button:hover:not(:disabled) { background: #096c96; }
+.player-panel {
+  border-color: #c6dce0;
+  background: #fff9e5;
+  box-shadow: 0 8px 24px rgba(16, 86, 112, .08);
+}
+.player-count { color: #153f59; background: #ffdc61; }
+.player-row.is-active { border-color: #e7bd43; background: #fff0b8; }
+.active-tag { color: #943d34; background: #ffd7bb; }
+.player-row-sub, .player-score small { color: #678493; }
+.edit-players { color: #08749e; }
+.edit-players:hover, .reset-link:hover { color: #d34c3c; }
+.side-tip { border-color: #b9dfe9; background: #dff4fa; }
+.tip-icon { color: #08769f; background: #fff9df; }
+.side-tip strong { color: #174c68; }
+.side-tip p { color: #557b8c; }
+.reset-link { color: #557b8c; }
+.question-modal, .winner-modal, .confirm-modal {
+  border-color: #d1dfcc;
+  background: #fff9e5;
+}
+.modal-close, .editor-close {
+  border-color: rgba(28, 74, 96, .2);
+  color: #315b6e;
+  background: rgba(255, 250, 229, .94);
+}
+.modal-close:hover, .editor-close:hover { color: #d54c3c; }
+.question-content h2, .winner-modal h2, .confirm-modal h2 { color: #173e58; }
+.question-result, .winner-modal p, .confirm-modal p { color: #597c89; }
+.result-number { color: #fffdf1; background: #0b7aa8; }
+.winner-mini { color: #cf513c; }
+.winner-medal { border-color: #e6bd42; color: #9a541d; background: #ffdf61; }
+.editor-panel { background: #f2f8f5; }
+.editor-header, .editor-footer { border-color: #cbdfe0; background: #fff8dd; }
+.editor-header h2, .section-title h3 { color: #173e58; }
+.editor-header p, .section-title p { color: #62808c; }
+.section-index { color: #173e58; background: #ffdc61; }
+.editor-player, .settings-card, .question-editor, .new-question-form {
+  border-color: #c9dce0;
+  background: #fffdf4;
+}
+.field-label { color: #416b7f; }
+.field-label input:not([type=color]):not([type=range]) {
+  border-color: #c7dce0;
+  color: #173e58;
+  background: #fffefa;
+}
+.field-label input:focus, .question-edit-body textarea:focus, .new-question-form textarea:focus {
+  border-color: #138fbd;
+  box-shadow: 0 0 0 3px rgba(19, 143, 189, .12);
+}
+.color-swatch { border-color: #fff9e5; box-shadow: 0 0 0 1px #bdd3d7; }
+.color-swatch.selected { box-shadow: 0 0 0 2px #174c68; }
+.custom-color { border-color: #90b5c0; color: #47788b; }
+.upload-line, .remove-image { color: #08749e; }
+.large-color { box-shadow: 0 0 0 1px #bdd3d7; }
+.upload-box {
+  border-color: #9ecbd8;
+  color: #08749e;
+  background: #e8f7f9;
+}
+.upload-box small { color: #668693; }
+.question-edit-body textarea, .new-question-form textarea { color: #173e58; }
+.delete-question { color: #608291; }
+.delete-question:hover { color: #c7473b; background: #ffe8d9; }
+.add-question {
+  border-color: #91c4d1;
+  color: #08749e;
+  background: #e5f5f8;
+}
+.add-question:hover { background: #d6eff5; }
+.new-question-form textarea { border-color: #c7dce0; background: #fffefa; }
+.empty-questions { color: #416b7f; background: #e4f2ef; }
+.save-note, .editor-footer > span { color: #32765f; }
+.text-button { color: #557b8c; }
+.editor-footer .button-primary { color: #173e58; }
+
+@media (max-width: 640px) {
+  .brand-title { font-size: 15px !important; white-space: nowrap; }
+  .brand-subtitle { font-size: 7px !important; letter-spacing: .12em !important; white-space: nowrap; }
+  .track-cell { min-height: 54px; padding: 4px 2px; }
+  .space-number { font-size: 10px; }
+  .start-cell .space-number { font-size: 7px; }
+  .finish-cell .space-number { font-size: 7px; }
+  .special-cell .space-star { width: 10px; height: 10px; }
+  .board-note { margin-top: 13px; padding: 5px 9px; font-size: 9px; }
+}
+
+/* The map, not the sidebar, is the main screen. */
+.pirate-app {
+  display: flex;
+  height: 100dvh;
+  min-height: 100dvh;
+  flex-direction: column;
+  overflow: hidden;
+}
+.pirate-header {
+  z-index: 5;
+  flex: none;
+  min-height: 66px;
+  padding-top: 7px;
+  padding-bottom: 7px;
+}
+.pirate-stage {
+  display: flex;
+  width: 100%;
+  max-width: none;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+  margin: 0;
+  padding: 0 14px 12px;
+}
+.pirate-board-column {
+  display: flex;
+  width: 100%;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: 10px;
+}
+.board-frame-full {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+  border-radius: 18px;
+}
+.board-frame-full .board-topline {
+  min-height: 38px;
+  flex: none;
+  padding: 8px 15px;
+}
+.map-board {
+  position: relative;
+  width: 100%;
+  min-height: 280px;
+  flex: 1;
+  overflow: hidden;
+  border: 0;
+  padding: 0;
+  background-color: var(--board-color, #159bd1);
+  background-image: var(--board-image, none);
+  background-position: center;
+  background-size: cover;
+}
+.map-board::before { display: none; }
+.map-route {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 1;
+}
+.map-route path {
+  stroke-width: 2.5;
+  stroke-dasharray: 6 9;
+}
+.map-cell {
+  position: absolute;
+  z-index: 3;
+  width: clamp(44px, 5.3vw, 70px);
+  height: clamp(44px, 5.3vw, 70px);
+  min-height: 0;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  padding: 3px;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+}
+.map-cell.start-cell, .map-cell.finish-cell {
+  width: clamp(84px, 8vw, 112px);
+  height: clamp(48px, 5.2vw, 60px);
+  border-radius: 999px;
+}
+.map-cell .space-number {
+  position: relative;
+  z-index: 1;
+  font-size: clamp(10px, 1vw, 14px);
+}
+.map-cell.start-cell .space-number, .map-cell.finish-cell .space-number { font-size: 9px; }
+.map-cell .pawn-stack { min-height: 0; justify-content: center; gap: 0; }
+.map-cell .pawn.small { width: clamp(15px, 1.6vw, 22px); height: clamp(15px, 1.6vw, 22px); }
+.map-cell .finish-icon { position: absolute; top: 50%; right: 10px; transform: translateY(-50%); }
+.map-island {
+  position: absolute;
+  z-index: 0;
+  width: clamp(74px, 9vw, 130px);
+  height: clamp(42px, 5vw, 70px);
+  border: 2px solid rgba(165, 117, 32, .42);
+  border-radius: 56% 44% 53% 47% / 61% 48% 52% 39%;
+  background: #f8d475;
+  box-shadow: inset 0 -6px 0 rgba(220, 155, 43, .19);
+  transform: rotate(-8deg);
+}
+.map-island::before {
+  content: '';
+  position: absolute;
+  left: 48%;
+  bottom: 38%;
+  width: 5px;
+  height: 26px;
+  border-radius: 99px;
+  background: #96603a;
+  transform: rotate(8deg);
+}
+.map-island::after {
+  content: '';
+  position: absolute;
+  left: 31%;
+  top: 4%;
+  width: 45px;
+  height: 28px;
+  border-top: 5px solid #38784f;
+  border-radius: 50%;
+  transform: rotate(18deg);
+}
+.map-island span {
+  position: absolute;
+  left: 37%;
+  top: 10%;
+  width: 30px;
+  height: 22px;
+  border-top: 4px solid #4a8d59;
+  border-radius: 50%;
+  transform: rotate(-28deg);
+}
+.map-island-north { left: 18%; top: 14%; }
+.map-ship, .map-compass, .map-waves {
+  position: absolute;
+  z-index: 0;
+  pointer-events: none;
+}
+.map-ship {
+  right: 6%;
+  bottom: 8%;
+  width: clamp(54px, 7vw, 92px);
+  height: auto;
+  color: #8d492c;
+  stroke-width: 1.45;
+  filter: drop-shadow(0 3px 0 rgba(108, 56, 33, .18));
+  transform: rotate(-8deg);
+}
+.map-compass {
+  top: 8%;
+  right: 7%;
+  width: clamp(30px, 3.4vw, 45px);
+  height: auto;
+  color: #fff5d6;
+  stroke-width: 1.5;
+}
+.map-waves {
+  left: 45%;
+  bottom: 7%;
+  width: clamp(42px, 5vw, 68px);
+  height: auto;
+  color: rgba(255, 247, 216, .8);
+}
+.map-turn-card {
+  z-index: 4;
+  flex: none;
+  margin: 0;
+  padding: 10px 16px;
+  border-color: #a9d1da;
+  border-radius: 15px;
+}
+.map-turn-card .turn-player { min-width: 130px; }
+.map-turn-card .turn-progress { max-width: 460px; }
+
+@media (max-width: 1023px) {
+  .pirate-stage { padding-right: 10px; padding-left: 10px; }
+  .map-ship { right: 3%; bottom: 4%; }
+  .map-compass { right: 4%; }
+}
+
+@media (max-width: 640px) {
+  .pirate-header { min-height: 58px; padding-right: 10px; padding-left: 10px; }
+  .pirate-header > div:first-child { gap: 8px; }
+  .pirate-header .brand-stamp { width: 34px; height: 34px; flex: none; }
+  .pirate-header .brand-title { font-size: 14px !important; }
+  .pirate-header .brand-subtitle { font-size: 6px !important; }
+  .pirate-header .button-primary { min-height: 37px; padding: 0 10px; font-size: 11px; }
+  .pirate-header .button-secondary { width: 38px; min-height: 37px; padding: 0; }
+  .pirate-stage { padding: 0 6px 7px; }
+  .pirate-board-column { gap: 7px; }
+  .board-frame-full { border-radius: 13px; }
+  .board-frame-full .board-topline { min-height: 32px; padding: 6px 9px; font-size: 8px; }
+  .board-frame-full .board-topline > div:last-child { font-size: 8px; }
+  .map-board { min-height: 0; }
+  .map-cell {
+    width: clamp(30px, 9vw, 42px);
+    height: clamp(30px, 9vw, 42px);
+    padding: 2px;
+  }
+  .map-cell.start-cell, .map-cell.finish-cell {
+    width: clamp(66px, 19vw, 82px);
+    height: 37px;
+  }
+  .map-cell .space-number { font-size: 9px; }
+  .map-cell.start-cell .space-number, .map-cell.finish-cell .space-number { font-size: 7px; }
+  .map-cell .pawn.small { width: 12px; height: 12px; border-width: 1px; font-size: 6px; }
+  .map-cell .finish-icon { right: 5px; width: 11px; }
+  .map-cell.special-cell::before { inset: 0 4px; }
+  .map-cell .space-star { width: 9px; height: 9px; }
+  .map-island-north { left: 20%; top: 12%; width: 54px; height: 34px; }
+  .map-island::before { height: 15px; width: 3px; }
+  .map-island::after { width: 25px; height: 15px; border-top-width: 3px; }
+  .map-island span { width: 18px; height: 13px; border-top-width: 3px; }
+  .map-ship { right: 2%; bottom: 3%; width: 40px; }
+  .map-compass { top: 5%; right: 4%; width: 25px; }
+  .map-waves { left: 45%; bottom: 3%; width: 34px; }
+  .map-turn-card {
+    grid-template-columns: 1fr auto;
+    gap: 6px;
+    padding: 7px 9px;
+  }
+  .map-turn-card .turn-player { min-width: 0; gap: 7px; }
+  .map-turn-card .turn-player .pawn { width: 31px; height: 31px; }
+  .map-turn-card .turn-name { font-size: 15px; }
+  .map-turn-card .turn-label { font-size: 7px; }
+  .map-turn-card .turn-progress { grid-column: 1 / -1; grid-row: 2; max-width: none; }
+  .map-turn-card .turn-action { grid-column: 2; grid-row: 1; gap: 6px; }
+  .map-turn-card .die { width: 32px; height: 32px; padding: 5px; }
+  .map-turn-card .roll-button { gap: 5px; padding: 6px 8px; font-size: 9px; }
+  .map-turn-card .roll-button span { width: 18px; height: 18px; }
 }
