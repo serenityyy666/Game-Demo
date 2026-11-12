@@ -1,0 +1,28 @@
+kind = "web"
+previewPath = "/"
+title = "Игра-ходилка"
+description = "Интерактивная игра-ходилка для трёх игроков с кубиком, фишками, редактируемыми вопросами и картинками, а также настройкой оформления."
+version = "1.0.0"
+id = "artifacts/board-game"
+router = "path"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 25250
+
+[services.development]
+run = "pnpm --filter @workspace/board-game run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/board-game", "run", "build" ]
+serve = "static"
+publicDir = "artifacts/board-game/dist/public"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "25250"
+BASE_PATH = "/"
