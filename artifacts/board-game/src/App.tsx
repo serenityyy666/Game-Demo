@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useState, type CSSProperties } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import {
   Anchor, Check, ChevronDown, ChevronRight, CircleHelp, Compass,
-  Dice5, Flag, ImagePlus, Palette, Pencil, Plus, RotateCcw, Settings2, Ship,
+  Dice5, Download, Flag, FolderOpen, ImagePlus, Palette, Pencil, Plus, RotateCcw, Settings2, Share2, Ship,
   Star, Trash2, Trophy, Upload, Waves, X,
 } from 'lucide-react';
 
@@ -10,8 +10,10 @@ type QuestionCard = { id: string; question: string; image: string };
 type Settings = { players: Player[]; questions: QuestionCard[]; boardLength: number; backgroundColor: string; backgroundImage: string };
 type GameState = { activePlayerIndex: number; diceValue: number | null; finishedPlayerId: string | null; pendingQuestionId: string | null };
 type SavedGame = { settings: Settings; game: GameState };
+type ShareSnapshot = SavedGame & { version: 1 };
 
 const STORAGE_KEY = 'vecher-vmeste-v1';
+const MAX_SHARED_SNAPSHOT_BYTES = 24_000_000;
 const pawns = ['#ec3e51', '#268875', '#286bb5'];
 const art = [
   '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 300"><rect width="500" height="300" rx="24" fill="#bdeafa"/><path d="M0 224q65-28 130 0t130 0 130 0 130 0v76H0z" fill="#168fc9"/><path d="M170 143h166v92H170z" fill="#a95124"/><path d="m154 145 98-76 101 76z" fill="#d97b29"/><path d="M213 164h40v71h-40zM275 164h39v35h-39z" fill="#f6d17b"/><path d="M190 143v-49m105 49V83" stroke="#5a3e36" stroke-width="8"/><path d="M196 96q38 6 58 43h-58zM301 89q-31 4-57 39h57z" fill="#fff4cf"/><circle cx="90" cy="72" r="28" fill="#ffdf66"/></svg>',
@@ -35,6 +37,86 @@ const sampleQuestions = [
   'Куда капитан повезёт свою команду? Назови три места.',
   'Покажи танец пиратского племени «Пумпа-ля».',
 ].map((question, index) => ({ question, image: art[index % art.length] }));
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function isImageValue(value: unknown): value is string {
+  return typeof value === 'string'
+    && value.length <= 1_700_000
+    && (value === '' || value.startsWith('data:image/') || /^https?:\/\//i.test(value));
+}
+
+function parseShareSnapshot(value: unknown): SavedGame | null {
+  if (!isRecord(value) || value.version !== 1 || !isRecord(value.settings) || !isRecord(value.game)) return null;
+  const settings = value.settings;
+  const game = value.game;
+  if (!Array.isArray(settings.players) || settings.players.length !== 3
+    || !Array.isArray(settings.questions) || settings.questions.length > 200
+    || !Number.isInteger(settings.boardLength) || Number(settings.boardLength) < 12 || Number(settings.boardLength) > 48
+    || typeof settings.backgroundColor !== 'string' || !/^#[\da-f]{6}$/i.test(settings.backgroundColor)
+    || !isImageValue(settings.backgroundImage)) return null;
+  const boardLength = Number(settings.boardLength);
+  const players = settings.players;
+  if (!players.every((player) => isRecord(player)
+    && typeof player.id === 'string' && player.id.length <= 80
+    && typeof player.name === 'string' && player.name.length <= 24
+    && typeof player.color === 'string' && /^#[\da-f]{6}$/i.test(player.color)
+    && isImageValue(player.pawnImage)
+    && Number.isInteger(player.position) && Number(player.position) >= 0 && Number(player.position) < boardLength)) return null;
+  const questions = settings.questions;
+  if (!questions.every((question) => isRecord(question)
+    && typeof question.id === 'string' && question.id.length <= 80
+    && typeof question.question === 'string' && question.question.length <= 180
+    && isImageValue(question.image))) return null;
+  const playerIds = new Set(players.map((player) => (player as Record<string, unknown>).id as string));
+  const questionIds = new Set(questions.map((question) => (question as Record<string, unknown>).id as string));
+  if (!Number.isInteger(game.activePlayerIndex) || Number(game.activePlayerIndex) < 0 || Number(game.activePlayerIndex) >= players.length
+    || (game.diceValue !== null && (!Number.isInteger(game.diceValue) || Number(game.diceValue) < 1 || Number(game.diceValue) > 6))
+    || (game.finishedPlayerId !== null && (typeof game.finishedPlayerId !== 'string' || !playerIds.has(game.finishedPlayerId)))
+    || (game.pendingQuestionId !== null && (typeof game.pendingQuestionId !== 'string' || !questionIds.has(game.pendingQuestionId)))) return null;
+  return { settings: settings as unknown as Settings, game: game as unknown as GameState };
+}
+
+function bytesToBase64Url(bytes: Uint8Array): string {
+  let binary = '';
+  for (let offset = 0; offset < bytes.length; offset += 0x8000) {
+    binary += String.fromCharCode(...bytes.subarray(offset, Math.min(offset + 0x8000, bytes.length)));
+  }
+  return btoa(binary).replaceAll('+', '-').replaceAll('/', '_').replace(/=+$/, '');
+}
+
+async function compressSnapshot(snapshot: ShareSnapshot): Promise<string> {
+  const stream = new Blob([JSON.stringify(snapshot)]).stream().pipeThrough(new CompressionStream('gzip'));
+  return bytesToBase64Url(new Uint8Array(await new Response(stream).arrayBuffer()));
+}
+
+async function decompressSnapshot(encoded: string): Promise<unknown> {
+  if (!encoded || encoded.length > 2_000_000) throw new Error('Ссылка слишком длинная.');
+  const base64 = encoded.replaceAll('-', '+').replaceAll('_', '/');
+  const padded = base64 + '='.repeat((4 - (base64.length % 4)) % 4);
+  const bytes = Uint8Array.from(atob(padded), (character) => character.charCodeAt(0));
+  const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
+  const reader = stream.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    total += value.byteLength;
+    if (total > MAX_SHARED_SNAPSHOT_BYTES) {
+      await reader.cancel();
+      throw new Error('Сохранение слишком большое.');
+    }
+    chunks.push(value);
+  }
+  const result = new Uint8Array(total);
+  let offset = 0;
+  chunks.forEach((chunk) => { result.set(chunk, offset); offset += chunk.byteLength; });
+  return JSON.parse(new TextDecoder().decode(result)) as unknown;
+}
+
 const desktopRoutePoints: Array<[number, number]> = [
   [8, 90], [8, 82], [8, 74], [7, 66], [11, 58], [17, 54], [23, 50],
   [28, 46], [30, 39], [34, 34], [39, 32], [42, 37], [43, 44], [45, 48],
