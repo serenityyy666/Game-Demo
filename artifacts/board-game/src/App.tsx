@@ -1,14 +1,14 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import {
-  Anchor, Check, ChevronDown, ChevronRight, CircleHelp, Compass,
-  Dice5, Download, Flag, FolderOpen, ImagePlus, Palette, Pencil, Plus, RotateCcw, Settings2, Share2, Ship,
-  Star, Trash2, Trophy, Upload, Waves, X,
+  Anchor, Check, ChevronDown, ChevronRight, CircleHelp,
+  Dice5, Download, FolderOpen, ImagePlus, Palette, Pencil, Plus, RotateCcw, Settings2, Share2, Ship,
+  Trash2, Trophy, Upload, X,
 } from 'lucide-react';
 
 type Player = { id: string; name: string; color: string; pawnImage: string; position: number };
 type QuestionCard = { id: string; question: string; image: string };
 type Settings = { players: Player[]; questions: QuestionCard[]; boardLength: number; backgroundColor: string; backgroundImage: string };
-type GameState = { activePlayerIndex: number; diceValue: number | null; finishedPlayerId: string | null; pendingQuestionId: string | null };
+type GameState = { activePlayerIndex: number; diceValue: number | null; finishedPlayerId: string | null; pendingQuestionId: string | null; pendingMoveFrom: number | null };
 type SavedGame = { settings: Settings; game: GameState };
 type ShareSnapshot = SavedGame & { version: 1 };
 
@@ -72,11 +72,13 @@ function parseShareSnapshot(value: unknown): SavedGame | null {
     && isImageValue(question.image))) return null;
   const playerIds = new Set(players.map((player) => (player as Record<string, unknown>).id as string));
   const questionIds = new Set(questions.map((question) => (question as Record<string, unknown>).id as string));
+  const pendingMoveFrom = game.pendingMoveFrom === undefined ? null : game.pendingMoveFrom;
   if (!Number.isInteger(game.activePlayerIndex) || Number(game.activePlayerIndex) < 0 || Number(game.activePlayerIndex) >= players.length
     || (game.diceValue !== null && (!Number.isInteger(game.diceValue) || Number(game.diceValue) < 1 || Number(game.diceValue) > 6))
+    || (pendingMoveFrom !== null && (!Number.isInteger(pendingMoveFrom) || Number(pendingMoveFrom) < 0 || Number(pendingMoveFrom) >= boardLength))
     || (game.finishedPlayerId !== null && (typeof game.finishedPlayerId !== 'string' || !playerIds.has(game.finishedPlayerId)))
     || (game.pendingQuestionId !== null && (typeof game.pendingQuestionId !== 'string' || !questionIds.has(game.pendingQuestionId)))) return null;
-  return { settings: settings as unknown as Settings, game: game as unknown as GameState };
+  return { settings: settings as unknown as Settings, game: { ...game, pendingMoveFrom } as unknown as GameState };
 }
 
 function bytesToBase64Url(bytes: Uint8Array): string {
@@ -120,11 +122,13 @@ async function decompressSnapshot(encoded: string): Promise<unknown> {
 const desktopRoutePoints: Array<[number, number]> = [
   [8, 90], [8, 81], [8, 72], [8, 63], [14, 58], [21, 54], [28, 50],
   [35, 46], [38, 38], [43, 29], [48, 22], [53, 29], [48, 37], [54, 43],
-  [60, 40], [66, 36], [72, 30], [78, 20], [84, 24], [88, 32], [88, 42],
-  [80, 48], [73, 55], [66, 60], [60, 65], [54, 70], [50, 76], [45, 68],
-  [40, 72], [34, 74], [29, 70], [24, 74], [20, 82], [26, 86], [32, 88],
-  [38, 87], [44, 84], [50, 85], [56, 87], [62, 90], [68, 91], [76, 90],
+  [60, 40], [66, 36], [72, 30], [78, 20], [84, 24], [80, 32], [80, 42],
+  [77, 48], [72, 55], [67, 62], [62, 69], [57, 76], [52, 82], [48, 88],
+  [55, 92], [63, 92], [71, 92], [79, 92], [87, 90], [95, 81], [95, 72],
+  [95, 63], [95, 54], [95, 45], [95, 36], [95, 27], [95, 18], [95, 9],
 ];
+const blueFieldSpaces = new Set([3, 6, 9, 14, 17, 24, 31, 34]);
+const redFieldSpaces = new Set([11, 19, 28, 32]);
 const initialSettings: Settings = {
   players: [
     { id: 'p1', name: 'Капитан', color: pawns[0], pawnImage: '', position: 0 },
@@ -133,10 +137,10 @@ const initialSettings: Settings = {
   ],
   questions: sampleQuestions.map((item, i) => ({ ...item, id: `q${i + 1}` })),
   boardLength: 42,
-  backgroundColor: '#159bd1',
+  backgroundColor: '#f4f0e5',
   backgroundImage: '',
 };
-const initialGame: GameState = { activePlayerIndex: 0, diceValue: null, finishedPlayerId: null, pendingQuestionId: null };
+const initialGame: GameState = { activePlayerIndex: 0, diceValue: null, finishedPlayerId: null, pendingQuestionId: null, pendingMoveFrom: null };
 const colorChoices = ['#ec3e51', '#268875', '#286bb5', '#f2b52d', '#7655ae', '#e97432', '#234b61'];
 const previousQuestionPrompts = [
   'Какой запах сразу напоминает тебе о доме?',
@@ -176,7 +180,7 @@ function readSaved(): SavedGame | null {
             position: Math.min(parsed.settings.players[index].position, initialSettings.boardLength - 1),
           })),
         },
-        game: { ...parsed.game, diceValue: null, finishedPlayerId: null, pendingQuestionId: null },
+        game: { ...parsed.game, diceValue: null, finishedPlayerId: null, pendingQuestionId: null, pendingMoveFrom: null },
       };
     }
     const isPreviousPirateDefault = parsed.settings.boardLength === 40
@@ -186,11 +190,25 @@ function readSaved(): SavedGame | null {
       && parsed.settings.questions.every((question, index) => question.question === sampleQuestions[index].question);
     if (isPreviousPirateDefault) {
       return {
-        settings: { ...parsed.settings, boardLength: initialSettings.boardLength },
-        game: { ...parsed.game, finishedPlayerId: null },
+        settings: {
+          ...parsed.settings,
+          boardLength: initialSettings.boardLength,
+          backgroundColor: parsed.settings.backgroundColor === '#159bd1' && !parsed.settings.backgroundImage
+            ? initialSettings.backgroundColor
+            : parsed.settings.backgroundColor,
+        },
+        game: { ...parsed.game, finishedPlayerId: null, pendingMoveFrom: null },
       };
     }
-    return parsed;
+    const pendingMoveFrom = Number.isInteger(parsed.game.pendingMoveFrom)
+      && parsed.game.pendingMoveFrom! >= 0
+      && parsed.game.pendingMoveFrom! < parsed.settings.boardLength
+      ? parsed.game.pendingMoveFrom!
+      : null;
+    const settings = parsed.settings.backgroundColor === '#159bd1' && !parsed.settings.backgroundImage
+      ? { ...parsed.settings, backgroundColor: initialSettings.backgroundColor }
+      : parsed.settings;
+    return { ...parsed, settings, game: { ...parsed.game, pendingMoveFrom } };
   } catch {
     return null;
   }
@@ -293,7 +311,11 @@ function App() {
       const rowCount = Math.ceil(settings.boardLength / boardColumns);
       const rowFromBottom = Math.floor(space / boardColumns);
       const columnOffset = space % boardColumns;
-      const column = rowFromBottom % 2 === 0 ? columnOffset : boardColumns - columnOffset - 1;
+      const spacesInRow = Math.min(boardColumns, settings.boardLength - rowFromBottom * boardColumns);
+      const isPartialTopRow = rowFromBottom === rowCount - 1 && spacesInRow < boardColumns;
+      const column = isPartialTopRow
+        ? boardColumns - spacesInRow + columnOffset
+        : rowFromBottom % 2 === 0 ? columnOffset : boardColumns - columnOffset - 1;
       return {
         x: ((column + 0.5) / boardColumns) * 100,
         y: 100 - ((rowFromBottom + 0.5) / rowCount) * 100,
@@ -410,16 +432,33 @@ function App() {
         diceValue: value,
         finishedPlayerId: nextPosition >= settings.boardLength - 1 ? activePlayer.id : null,
         pendingQuestionId: question?.id ?? null,
+        pendingMoveFrom: activePlayer.position,
       }));
       setRolling(false);
     }, 700);
   };
   const closeQuestion = () => {
     if (game.finishedPlayerId) {
-      setGame((current) => ({ ...current, pendingQuestionId: null }));
+      setGame((current) => ({ ...current, pendingQuestionId: null, pendingMoveFrom: null }));
       return;
     }
-    setGame((current) => ({ ...current, activePlayerIndex: (current.activePlayerIndex + 1) % settings.players.length, diceValue: null, pendingQuestionId: null }));
+    setGame((current) => ({ ...current, activePlayerIndex: (current.activePlayerIndex + 1) % settings.players.length, diceValue: null, pendingQuestionId: null, pendingMoveFrom: null }));
+  };
+  const skipQuestion = () => {
+    if (!game.pendingQuestionId || !activePlayer) return;
+    const previousPosition = game.pendingMoveFrom ?? Math.max(0, activePlayer.position - (game.diceValue ?? 0));
+    setSettings((current) => ({
+      ...current,
+      players: current.players.map((player) => player.id === activePlayer.id ? { ...player, position: previousPosition } : player),
+    }));
+    setGame((current) => ({
+      ...current,
+      activePlayerIndex: (current.activePlayerIndex + 1) % settings.players.length,
+      diceValue: null,
+      finishedPlayerId: null,
+      pendingQuestionId: null,
+      pendingMoveFrom: null,
+    }));
   };
   const resetGame = () => {
     setSettings((current) => ({ ...current, players: current.players.map((player) => ({ ...player, position: 0 })) }));
@@ -456,20 +495,15 @@ function App() {
           <div className="board-topline"><div className="flex items-center gap-2"><span className="board-pin" /> <span>МАРШРУТ К СОКРОВИЩАМ</span></div><div className="text-[10px] font-bold tracking-[.14em] text-[#817967]">{settings.boardLength - 2} ШАГОВ</div></div>
           <div className="board-paper map-board" style={{ '--board-color': settings.backgroundColor, '--board-image': settings.backgroundImage ? `url("${settings.backgroundImage}")` : 'none' } as CSSProperties} data-testid="game-board">
             <svg className="route-dashes map-route" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d={routePath} vectorEffect="non-scaling-stroke" /></svg>
-            <div className="map-island map-island-north" aria-hidden="true"><span /></div>
-            <Ship className="map-ship" aria-hidden="true" />
-            <Compass className="map-compass" aria-hidden="true" />
-            <Waves className="map-waves" aria-hidden="true" />
             {trackSpaces.map((space) => {
               const onSpace = settings.players.filter((player) => player.position === space);
               const start = space === 0;
               const finish = space === settings.boardLength - 1;
               const position = getMapPosition(space);
-              const special = !start && !finish && (space % 4 === 0 || space === 6);
-              return <div className={`track-cell map-cell ${start ? 'start-cell' : ''} ${finish ? 'finish-cell' : ''} ${special ? 'special-cell' : ''}`} style={{ left: `${position.x}%`, top: `${position.y}%` }} key={space} data-testid={`board-space-${space}`}>
-                <span className="space-number">{start ? 'СТАРТ' : finish ? 'ФИНИШ' : String(space)}{special && <Star className="space-star" size={14} fill="currentColor" />}</span>
+              const fieldColor = !start && !finish && blueFieldSpaces.has(space) ? 'field-blue' : !start && !finish && redFieldSpaces.has(space) ? 'field-red' : '';
+              return <div className={`track-cell map-cell ${start ? 'start-cell' : ''} ${finish ? 'finish-cell' : ''} ${fieldColor}`} style={{ left: `${position.x}%`, top: `${position.y}%` }} key={space} data-testid={`board-space-${space}`}>
+                <span className="space-number">{start ? 'СТАРТ' : finish ? 'ФИНИШ' : String(space)}</span>
                 <div className="pawn-stack">{onSpace.map((player) => <Pawn key={player.id} player={player} size="small" />)}</div>
-                {finish && <Flag className="finish-icon" size={15} />}
               </div>;
             })}
           </div>
@@ -497,7 +531,10 @@ function App() {
           <div className="eyebrow"><span className="eyebrow-dot" /> ПИРАТСКОЕ ЗАДАНИЕ ДЛЯ {activePlayer?.name?.toLocaleUpperCase('ru')}</div>
           <h2 id="question-title" className="font-serif text-3xl font-semibold leading-tight sm:text-[2.5rem]" data-testid="text-question">{pendingCard.question}</h2>
           <div className="question-result"><span className="result-number">{game.diceValue}</span><span>клет{game.diceValue === 1 ? 'ку' : 'ок'} вперёд</span>{winner && <span className="winner-mini"><Trophy size={14} /> На финише!</span>}</div>
-          <button className="button-primary question-next" onClick={closeQuestion} data-testid="button-next-turn">{winner ? 'К сокровищам!' : 'Передать ход'} <ChevronRight size={18} /></button>
+          <div className="question-actions">
+            <button className="button-primary question-next" onClick={closeQuestion} data-testid="button-next-turn">{winner ? 'Ответил — забрать клад!' : 'Ответил — передать ход'} <ChevronRight size={18} /></button>
+            <button className="button-secondary question-skip" onClick={skipQuestion} data-testid="button-skip-question"><RotateCcw size={16} /> Не ответил — остаться на месте</button>
+          </div>
         </div>
       </section>
     </div>}
@@ -531,7 +568,7 @@ function App() {
           </section>
           <section className="editor-section"><div className="section-title"><span className="section-index">02</span><div><h3>Карта и маршрут</h3><p>Выбери длину пути и добавь свой фон, когда будешь готова.</p></div></div>
             <div className="settings-card"><label className="field-label board-length">Длина маршрута <strong data-testid="text-board-length">{settings.boardLength - 2} шагов</strong><input type="range" min="12" max="48" step="1" value={settings.boardLength} onChange={(event) => setSettings((current) => ({ ...current, boardLength: Number(event.target.value), players: current.players.map((player) => ({ ...player, position: Math.min(player.position, Number(event.target.value) - 1) })) }))} data-testid="input-board-length" /></label>
-              <div className="field-label">Цвет моря<div className="background-color-row"><label className="large-color"><input type="color" value={settings.backgroundColor} onChange={(event) => setSettings((current) => ({ ...current, backgroundColor: event.target.value, backgroundImage: '' }))} data-testid="input-board-color" /><span style={{ backgroundColor: settings.backgroundColor }} /></label><span>Можно заменить своим фоном</span></div></div>
+              <div className="field-label">Цвет фона<div className="background-color-row"><label className="large-color"><input type="color" value={settings.backgroundColor} onChange={(event) => setSettings((current) => ({ ...current, backgroundColor: event.target.value, backgroundImage: '' }))} data-testid="input-board-color" /><span style={{ backgroundColor: settings.backgroundColor }} /></label><span>Можно заменить своим фоном</span></div></div>
               <label className="upload-box"><Upload size={17} /><span>{settings.backgroundImage ? 'Поменять изображение фона' : 'Добавить свой фон'}</span><small>JPG, PNG, WEBP · до 1,2 МБ</small><input type="file" accept="image/*" onChange={(event) => { handleFile(event.target.files?.[0], (image) => setSettings((current) => ({ ...current, backgroundImage: image }))); event.currentTarget.value = ''; }} data-testid="input-board-image" /></label>
               {settings.backgroundImage && <button className="remove-image" onClick={() => setSettings((current) => ({ ...current, backgroundImage: '' }))} data-testid="button-remove-board-image"><Trash2 size={14} /> Убрать изображение фона</button>}
             </div>
