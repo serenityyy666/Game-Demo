@@ -1060,8 +1060,8 @@ body { background: #eef7f8; color: #173e58; }
 .map-cell {
   position: absolute;
   z-index: 3;
-  width: clamp(44px, 5.3vw, 70px);
-  height: clamp(44px, 5.3vw, 70px);
+  width: clamp(44px, 4.5vw, 64px);
+  height: clamp(44px, 4.5vw, 64px);
   min-height: 0;
   align-items: center;
   justify-content: center;
@@ -1168,6 +1168,59 @@ body { background: #eef7f8; color: #173e58; }
 }
 .map-turn-card .turn-player { min-width: 130px; }
 .map-turn-card .turn-progress { max-width: 460px; }
+.share-game-button { gap: 7px; }
+.share-toast {
+  position: fixed;
+  z-index: 90;
+  bottom: 112px;
+  left: 50%;
+  display: flex;
+  max-width: min(620px, calc(100vw - 28px));
+  align-items: center;
+  gap: 14px;
+  padding: 11px 14px 11px 17px;
+  border: 1px solid #a9d1da;
+  border-radius: 13px;
+  color: #173e58;
+  background: #fffdf4;
+  box-shadow: 0 12px 30px rgba(23, 62, 88, .18);
+  font-size: 12px;
+  font-weight: 700;
+  transform: translateX(-50%);
+}
+.share-toast button {
+  display: grid;
+  width: 25px;
+  height: 25px;
+  flex: none;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  color: #567082;
+  background: #eaf4f4;
+}
+.share-loading-overlay { z-index: 100; }
+.share-loading-card {
+  padding: 22px 28px;
+  border: 1px solid #a9d1da;
+  border-radius: 16px;
+  color: #173e58;
+  background: #fffdf4;
+  font-weight: 700;
+  box-shadow: 0 18px 45px rgba(23, 62, 88, .22);
+}
+.share-save-row {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px 18px;
+}
+.save-note-label, .save-file-actions, .save-file-actions button {
+  display: inline-flex;
+  align-items: center;
+}
+.save-note-label { gap: 7px; }
+.save-file-actions { gap: 14px; }
+.save-file-actions button { gap: 5px; padding: 4px; }
 
 @media (max-width: 1023px) {
   .pirate-stage { padding-right: 10px; padding-left: 10px; }
@@ -1183,6 +1236,8 @@ body { background: #eef7f8; color: #173e58; }
   .pirate-header .brand-subtitle { font-size: 6px !important; }
   .pirate-header .button-primary { min-height: 37px; padding: 0 10px; font-size: 11px; }
   .pirate-header .button-secondary { width: 38px; min-height: 37px; padding: 0; }
+  .pirate-header .share-game-button { width: 36px; min-height: 37px; }
+  .pirate-header .share-game-button span { display: none; }
   .pirate-stage { padding: 0 6px 7px; }
   .pirate-board-column { gap: 7px; }
   .board-frame-full { border-radius: 13px; }
@@ -1204,13 +1259,7 @@ body { background: #eef7f8; color: #173e58; }
   .map-cell .finish-icon { right: 5px; width: 11px; }
   .map-cell.special-cell::before { inset: 0 4px; }
   .map-cell .space-star { width: 9px; height: 9px; }
-  .map-island-north { left: 20%; top: 12%; width: 54px; height: 34px; }
-  .map-island::before { height: 15px; width: 3px; }
-  .map-island::after { width: 25px; height: 15px; border-top-width: 3px; }
-  .map-island span { width: 18px; height: 13px; border-top-width: 3px; }
-  .map-ship { right: 2%; bottom: 3%; width: 40px; }
-  .map-compass { top: 5%; right: 4%; width: 25px; }
-  .map-waves { left: 45%; bottom: 3%; width: 34px; }
+  .map-island, .map-ship, .map-compass, .map-waves { display: none; }
   .map-turn-card {
     grid-template-columns: 1fr auto;
     gap: 6px;
@@ -1225,4 +1274,8 @@ body { background: #eef7f8; color: #173e58; }
   .map-turn-card .die { width: 32px; height: 32px; padding: 5px; }
   .map-turn-card .roll-button { gap: 5px; padding: 6px 8px; font-size: 9px; }
   .map-turn-card .roll-button span { width: 18px; height: 18px; }
+  .share-toast { bottom: 93px; gap: 8px; padding: 9px 10px; font-size: 10px; }
+  .share-save-row { align-items: flex-start; }
+  .save-file-actions { flex-wrap: wrap; gap: 6px 10px; }
+  .save-file-actions button { font-size: 9px; }
 }

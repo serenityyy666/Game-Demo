@@ -13,7 +13,7 @@ type SavedGame = { settings: Settings; game: GameState };
 type ShareSnapshot = SavedGame & { version: 1 };
 
 const STORAGE_KEY = 'vecher-vmeste-v1';
-const MAX_SHARED_SNAPSHOT_BYTES = 24_000_000;
+const MAX_SHARED_SNAPSHOT_BYTES = 36_000_000;
 const pawns = ['#ec3e51', '#268875', '#286bb5'];
 const art = [
   '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 300"><rect width="500" height="300" rx="24" fill="#bdeafa"/><path d="M0 224q65-28 130 0t130 0 130 0 130 0v76H0z" fill="#168fc9"/><path d="M170 143h166v92H170z" fill="#a95124"/><path d="m154 145 98-76 101 76z" fill="#d97b29"/><path d="M213 164h40v71h-40zM275 164h39v35h-39z" fill="#f6d17b"/><path d="M190 143v-49m105 49V83" stroke="#5a3e36" stroke-width="8"/><path d="M196 96q38 6 58 43h-58zM301 89q-31 4-57 39h57z" fill="#fff4cf"/><circle cx="90" cy="72" r="28" fill="#ffdf66"/></svg>',
@@ -118,12 +118,12 @@ async function decompressSnapshot(encoded: string): Promise<unknown> {
 }
 
 const desktopRoutePoints: Array<[number, number]> = [
-  [8, 90], [8, 82], [8, 74], [7, 66], [11, 58], [17, 54], [23, 50],
-  [28, 46], [30, 39], [34, 34], [39, 32], [42, 37], [43, 44], [45, 48],
-  [50, 46], [55, 43], [60, 36], [66, 31], [71, 32], [76, 37], [77, 44],
-  [74, 50], [69, 53], [63, 55], [58, 53], [53, 51], [49, 56], [47, 64],
-  [42, 68], [37, 68], [33, 70], [30, 65], [27, 72], [23, 80], [29, 82],
-  [36, 83], [43, 85], [50, 83], [57, 86], [64, 87], [70, 87], [76, 90],
+  [8, 90], [8, 81], [8, 72], [8, 63], [14, 58], [21, 54], [28, 50],
+  [35, 46], [38, 38], [43, 29], [48, 22], [53, 29], [48, 37], [54, 43],
+  [60, 40], [66, 36], [72, 30], [78, 20], [84, 24], [88, 32], [88, 42],
+  [80, 48], [73, 55], [66, 60], [60, 65], [54, 70], [50, 76], [45, 68],
+  [40, 72], [34, 74], [29, 70], [24, 74], [20, 82], [26, 86], [32, 88],
+  [38, 87], [44, 84], [50, 85], [56, 87], [62, 90], [68, 91], [76, 90],
 ];
 const initialSettings: Settings = {
   players: [
@@ -150,7 +150,7 @@ const previousQuestionImageMarkers = ['%23dbe7d5', '%23efd7bf', '%23d7e3e7', '%2
 
 function getBoardColumns() {
   if (typeof window === 'undefined') return 8;
-  return window.innerWidth <= 640 ? 4 : window.innerWidth <= 1023 ? 6 : 8;
+  return window.innerWidth <= 640 ? 4 : window.innerWidth <= 1199 ? 6 : 8;
 }
 
 function readSaved(): SavedGame | null {
@@ -232,18 +232,51 @@ function App() {
   const [rolling, setRolling] = useState(false);
   const [storageMessage, setStorageMessage] = useState('');
   const [uploadMessage, setUploadMessage] = useState('');
+  const [shareMessage, setShareMessage] = useState('');
+  const [shareBusy, setShareBusy] = useState(false);
+  const [shareLoading, setShareLoading] = useState(() => typeof window !== 'undefined' && window.location.hash.startsWith('#board='));
   const [draftQuestion, setDraftQuestion] = useState('');
   const [resetConfirm, setResetConfirm] = useState(false);
   const [newCardForm, setNewCardForm] = useState(false);
+  const importInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
+    if (shareLoading) return;
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify({ settings, game }));
       setStorageMessage('');
     } catch {
       setStorageMessage('Не удалось сохранить изменения. Возможно, хранилище браузера заполнено. Удалите большие изображения и попробуйте снова.');
     }
-  }, [settings, game]);
+  }, [settings, game, shareLoading]);
+
+  useEffect(() => {
+    const match = window.location.hash.match(/^#board=(.+)$/);
+    if (!match) {
+      setShareLoading(false);
+      return;
+    }
+    let cancelled = false;
+    const loadSharedGame = async () => {
+      try {
+        const snapshot = parseShareSnapshot(await decompressSnapshot(match[1]));
+        if (!snapshot) throw new Error('Формат сохранения не распознан.');
+        if (cancelled) return;
+        setSettings(snapshot.settings);
+        setGame(snapshot.game);
+        setShareMessage('Игра открыта по ссылке и сохранена на этом устройстве.');
+      } catch {
+        if (!cancelled) setShareMessage('Не удалось открыть сохранение. Проверь ссылку или загрузи файл из редактора.');
+      } finally {
+        if (!cancelled) {
+          window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}`);
+          setShareLoading(false);
+        }
+      }
+    };
+    void loadSharedGame();
+    return () => { cancelled = true; };
+  }, []);
 
   useEffect(() => {
     const resizeBoard = () => setBoardColumns(getBoardColumns());
@@ -299,6 +332,70 @@ function App() {
   const handleFile = (file: File | undefined, done: (value: string) => void) => {
     if (file) fileToData(file, (value) => { setUploadMessage(''); done(value); }, setUploadMessage);
   };
+  const downloadSavedGame = () => {
+    const snapshot: ShareSnapshot = { version: 1, settings, game };
+    const file = new Blob([JSON.stringify(snapshot)], { type: 'application/json' });
+    const url = URL.createObjectURL(file);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'ostrov-sokrovishch.json';
+    link.click();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+  const importSavedGame = async (file?: File) => {
+    if (!file) return;
+    if (file.size > MAX_SHARED_SNAPSHOT_BYTES) {
+      setShareMessage('Файл сохранения слишком большой для загрузки.');
+      return;
+    }
+    try {
+      const snapshot = parseShareSnapshot(JSON.parse(await file.text()) as unknown);
+      if (!snapshot) throw new Error('Файл имеет неверный формат.');
+      setSettings(snapshot.settings);
+      setGame(snapshot.game);
+      setShareMessage('Игра загружена и сохранится на этом устройстве.');
+    } catch {
+      setShareMessage('Не удалось загрузить файл. Нужен файл сохранения игры .json.');
+    }
+  };
+  const shareGame = async () => {
+    setShareBusy(true);
+    setShareMessage('');
+    try {
+      if (typeof CompressionStream === 'undefined') {
+        downloadSavedGame();
+        setShareMessage('В этом браузере ссылки с сохранением не поддерживаются — скачала файл игры.');
+        return;
+      }
+      const snapshot: ShareSnapshot = { version: 1, settings, game };
+      const encoded = await compressSnapshot(snapshot);
+      const link = `${window.location.origin}${window.location.pathname}${window.location.search}#board=${encoded}`;
+      if (link.length > 1_500_000) {
+        downloadSavedGame();
+        setShareMessage('Слишком много изображений для ссылки — скачала файл. На другом устройстве выбери «Загрузить файл» в редакторе.');
+        return;
+      }
+      try {
+        await navigator.clipboard.writeText(link);
+      } catch {
+        const temporaryInput = document.createElement('textarea');
+        temporaryInput.value = link;
+        temporaryInput.style.position = 'fixed';
+        temporaryInput.style.opacity = '0';
+        document.body.appendChild(temporaryInput);
+        temporaryInput.select();
+        const copied = document.execCommand('copy');
+        temporaryInput.remove();
+        if (!copied) throw new Error('Не удалось скопировать ссылку.');
+      }
+      setShareMessage('Ссылка скопирована — открой её на другом устройстве.');
+    } catch {
+      setShareMessage('Не получилось создать ссылку. Скачай файл игры и перенеси его на другое устройство.');
+      downloadSavedGame();
+    } finally {
+      setShareBusy(false);
+    }
+  };
   const roll = () => {
     if (rolling || game.pendingQuestionId || game.finishedPlayerId || !activePlayer || settings.questions.length === 0) return;
     setRolling(true);
@@ -347,6 +444,7 @@ function App() {
       <div className="flex items-center gap-2 sm:gap-3">
         <button className="button-secondary desktop-new-game" onClick={() => setResetConfirm(true)} data-testid="button-new-game"><RotateCcw size={16} /> Новая игра</button>
         <button className="button-secondary mobile-new-game" aria-label="Новая игра" onClick={() => setResetConfirm(true)} data-testid="button-new-game-mobile"><RotateCcw size={17} /></button>
+        <button className="button-secondary share-game-button" onClick={() => void shareGame()} disabled={shareBusy} aria-label="Поделиться игрой" title="Скопировать ссылку с сохранённой игрой" data-testid="button-share-game"><Share2 size={16} /><span>Поделиться</span></button>
         <button className="button-primary" onClick={() => setEditorOpen(true)} data-testid="button-open-editor"><Settings2 size={17} /><span className="hidden sm:inline">Настроить игру</span><span className="sm:hidden">Править</span></button>
       </div>
     </header>
@@ -388,6 +486,9 @@ function App() {
       {storageMessage && <div className="feedback error-feedback" role="alert" data-testid="status-storage-error">{storageMessage}</div>}
     </section>
 
+    {shareMessage && <div className="share-toast" role="status" data-testid="status-share-game">{shareMessage}<button onClick={() => setShareMessage('')} aria-label="Закрыть сообщение"><X size={14} /></button></div>}
+    {shareLoading && <div className="overlay share-loading-overlay" role="status"><div className="share-loading-card">Открываю сохранённую игру…</div></div>}
+
     {pendingCard && <div className="overlay" role="presentation">
       <section className="question-modal enter-up" role="dialog" aria-modal="true" aria-labelledby="question-title" data-testid="question-modal">
         <button className="modal-close" onClick={closeQuestion} aria-label="Закрыть вопрос" data-testid="button-close-question"><X size={20} /></button>
@@ -419,7 +520,7 @@ function App() {
         <header className="editor-header"><div><div className="eyebrow"><span className="eyebrow-dot" /> ГОТОВИМ ЭКСПЕДИЦИЮ</div><h2 id="editor-title" className="font-serif text-3xl font-semibold">Настроить игру</h2><p>Команда, задания и карта сокровищ — всё твоё.</p></div><button className="editor-close" onClick={() => setEditorOpen(false)} aria-label="Закрыть редактор" data-testid="button-close-editor"><X size={21} /></button></header>
         <div className="editor-scroll">
           {uploadMessage && <div className="feedback error-feedback" role="alert" data-testid="status-upload-error">{uploadMessage}<button onClick={() => setUploadMessage('')} aria-label="Скрыть сообщение"><X size={14} /></button></div>}
-          <section className="editor-section"><div className="section-title"><span className="section-index">01</span><div><h3>Экипаж</h3><p>Три пирата, три имени и три фишки.</p></div></div>
+          <section className="editor-section"><div className="section-title"><span className="section-index">01</span><div><h3>Игроки и фишки</h3><p>Задай имена, цвета и изображения фишек.</p></div></div>
             <div className="editor-players">{settings.players.map((player, index) => <div className="editor-player" key={player.id} data-testid={`editor-player-${player.id}`}>
               <div className="editor-player-top"><Pawn player={player} /><div className="player-edit-label">ИГРОК {index + 1}</div><button className="clear-image" onClick={() => updatePlayer(player.id, { pawnImage: '' })} disabled={!player.pawnImage} title="Убрать изображение" data-testid={`button-clear-pawn-${player.id}`}><X size={14} /></button></div>
               <label className="field-label">Имя игрока<input value={player.name} maxLength={24} onChange={(event) => updatePlayer(player.id, { name: event.target.value || `Игрок ${index + 1}` })} data-testid={`input-player-name-${player.id}`} /></label>
@@ -444,7 +545,14 @@ function App() {
             {newCardForm ? <div className="new-question-form"><textarea placeholder="Напишите свой вопрос…" value={draftQuestion} onChange={(event) => setDraftQuestion(event.target.value)} maxLength={180} autoFocus data-testid="input-new-question" /><div><button className="text-button" onClick={() => { setDraftQuestion(''); setNewCardForm(false); }} data-testid="button-cancel-question">Отмена</button><button className="button-primary compact-button" onClick={addQuestion} disabled={!draftQuestion.trim()} data-testid="button-save-question"><Check size={15} /> Добавить</button></div></div> : <button className="add-question" onClick={() => setNewCardForm(true)} data-testid="button-add-question"><Plus size={16} /> Добавить свой вопрос</button>}
             {settings.questions.length === 0 && <div className="empty-questions"><CircleHelp size={18} /> Добавьте хотя бы один вопрос, чтобы начать играть.</div>}
           </section>
-          <div className="save-note"><Check size={15} /> Изменения сохраняются автоматически</div>
+          <div className="save-note share-save-row">
+            <span className="save-note-label"><Check size={15} /> Изменения сохраняются на этом устройстве</span>
+            <div className="save-file-actions">
+              <button className="text-button" onClick={downloadSavedGame} data-testid="button-export-game"><Download size={14} /> Скачать файл</button>
+              <button className="text-button" onClick={() => importInputRef.current?.click()} data-testid="button-import-game"><FolderOpen size={14} /> Загрузить файл</button>
+              <input ref={importInputRef} className="hidden" type="file" accept=".json,application/json" onChange={(event) => { void importSavedGame(event.currentTarget.files?.[0]); event.currentTarget.value = ''; }} data-testid="input-import-game" />
+            </div>
+          </div>
         </div>
         <footer className="editor-footer"><span><Ship size={15} /> Корабль готов к плаванию</span><button className="button-primary" onClick={() => setEditorOpen(false)} data-testid="button-done-editing">Готово <ChevronDown size={16} /></button></footer>
       </section>
