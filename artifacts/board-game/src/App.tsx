@@ -1,13 +1,14 @@
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from 'react';
 import {
   Anchor, Check, ChevronDown, ChevronRight, CircleHelp,
   Dice5, Download, FolderOpen, ImagePlus, Palette, Pencil, Plus, RotateCcw, Settings2, Share2, Ship,
-  Trash2, Trophy, Upload, X,
+  Minus, Trash2, Trophy, Upload, X,
 } from 'lucide-react';
 
 type Player = { id: string; name: string; color: string; pawnImage: string; position: number };
 type QuestionCard = { id: string; question: string; image: string };
-type Settings = { players: Player[]; questions: QuestionCard[]; boardLength: number; backgroundColor: string; backgroundImage: string };
+type BoardPoint = { x: number; y: number };
+type Settings = { players: Player[]; questions: QuestionCard[]; boardLength: number; boardPositions: BoardPoint[]; backgroundColor: string; backgroundImage: string };
 type GameState = { activePlayerIndex: number; diceValue: number | null; finishedPlayerId: string | null; pendingQuestionId: string | null; pendingMoveFrom: number | null };
 type SavedGame = { settings: Settings; game: GameState };
 type ShareSnapshot = SavedGame & { version: 1 };
@@ -42,6 +43,13 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
+function isBoardPositions(value: unknown, boardLength: number): value is BoardPoint[] {
+  return Array.isArray(value) && value.length === boardLength
+    && value.every((point) => isRecord(point)
+      && typeof point.x === 'number' && Number.isFinite(point.x) && point.x >= 0 && point.x <= 100
+      && typeof point.y === 'number' && Number.isFinite(point.y) && point.y >= 0 && point.y <= 100);
+}
+
 function isImageValue(value: unknown): value is string {
   return typeof value === 'string'
     && value.length <= 1_700_000
@@ -58,6 +66,10 @@ function parseShareSnapshot(value: unknown): SavedGame | null {
     || typeof settings.backgroundColor !== 'string' || !/^#[\da-f]{6}$/i.test(settings.backgroundColor)
     || !isImageValue(settings.backgroundImage)) return null;
   const boardLength = Number(settings.boardLength);
+  if (settings.boardPositions !== undefined && !isBoardPositions(settings.boardPositions, boardLength)) return null;
+  const boardPositions = isBoardPositions(settings.boardPositions, boardLength)
+    ? settings.boardPositions
+    : createDefaultBoardPositions(boardLength);
   const players = settings.players;
   if (!players.every((player) => isRecord(player)
     && typeof player.id === 'string' && player.id.length <= 80
@@ -78,7 +90,7 @@ function parseShareSnapshot(value: unknown): SavedGame | null {
     || (pendingMoveFrom !== null && (!Number.isInteger(pendingMoveFrom) || Number(pendingMoveFrom) < 0 || Number(pendingMoveFrom) >= boardLength))
     || (game.finishedPlayerId !== null && (typeof game.finishedPlayerId !== 'string' || !playerIds.has(game.finishedPlayerId)))
     || (game.pendingQuestionId !== null && (typeof game.pendingQuestionId !== 'string' || !questionIds.has(game.pendingQuestionId)))) return null;
-  return { settings: settings as unknown as Settings, game: { ...game, pendingMoveFrom } as unknown as GameState };
+  return { settings: { ...settings, boardPositions } as unknown as Settings, game: { ...game, pendingMoveFrom } as unknown as GameState };
 }
 
 function bytesToBase64Url(bytes: Uint8Array): string {
@@ -125,8 +137,63 @@ const desktopRoutePoints: Array<[number, number]> = [
   [60, 40], [66, 36], [72, 30], [78, 20], [84, 24], [80, 32], [80, 42],
   [77, 48], [72, 55], [67, 62], [62, 69], [57, 76], [52, 82], [48, 88],
   [55, 92], [63, 92], [71, 92], [79, 92], [87, 90], [95, 81], [95, 72],
-  [95, 63], [95, 54], [95, 45], [95, 36], [95, 27], [95, 18], [95, 9],
+  [95, 63], [95, 54], [95, 45], [95, 36], [95, 27], [95, 18], [90, 9],
 ];
+function createDefaultBoardPositions(boardLength: number): BoardPoint[] {
+  if (boardLength > desktopRoutePoints.length) {
+    const positions = desktopRoutePoints.map(([x, y]) => ({ x, y }));
+    while (positions.length < boardLength) {
+      const { points, insertedAt } = insertBoardPointAtLongestGap(positions);
+      positions.splice(0, positions.length, ...points);
+      if (insertedAt < 0) break;
+    }
+    return positions;
+  }
+  return Array.from({ length: boardLength }, (_, index) => {
+    const progress = (index / Math.max(1, boardLength - 1)) * (desktopRoutePoints.length - 1);
+    const startIndex = Math.floor(progress);
+    const endIndex = Math.min(startIndex + 1, desktopRoutePoints.length - 1);
+    const blend = progress - startIndex;
+    const [startX, startY] = desktopRoutePoints[startIndex];
+    const [endX, endY] = desktopRoutePoints[endIndex];
+    return { x: startX + (endX - startX) * blend, y: startY + (endY - startY) * blend };
+  });
+}
+function insertBoardPointAtLongestGap(points: BoardPoint[]): { points: BoardPoint[]; insertedAt: number } {
+  if (points.length < 2) return { points: [...points], insertedAt: -1 };
+  let segmentIndex = 0;
+  let longest = -1;
+  for (let index = 0; index < points.length - 1; index += 1) {
+    const dx = (points[index + 1].x - points[index].x) * 0.9;
+    const dy = points[index + 1].y - points[index].y;
+    const distance = Math.hypot(dx, dy);
+    if (distance > longest) {
+      longest = distance;
+      segmentIndex = index;
+    }
+  }
+  const start = points[segmentIndex];
+  const end = points[segmentIndex + 1];
+  const result = [...points];
+  const insertedAt = segmentIndex + 1;
+  result.splice(insertedAt, 0, { x: (start.x + end.x) / 2, y: (start.y + end.y) / 2 });
+  return { points: result, insertedAt };
+}
+type BoardResizeStep = { kind: 'insert' | 'remove'; index: number; oldLength: number };
+function remapBoardIndex(position: number, steps: BoardResizeStep[]): number {
+  let nextPosition = position;
+  for (const step of steps) {
+    if (step.kind === 'insert') {
+      if (nextPosition === step.oldLength - 1) nextPosition = step.oldLength;
+      else if (nextPosition >= step.index) nextPosition += 1;
+    } else if (nextPosition === step.oldLength - 1) {
+      nextPosition = step.oldLength - 2;
+    } else if (nextPosition >= step.index) {
+      nextPosition = Math.max(0, nextPosition - 1);
+    }
+  }
+  return nextPosition;
+}
 const blueFieldSpaces = new Set([3, 6, 9, 14, 17, 24, 31, 34]);
 const redFieldSpaces = new Set([11, 19, 28, 32]);
 const initialSettings: Settings = {
@@ -137,6 +204,7 @@ const initialSettings: Settings = {
   ],
   questions: sampleQuestions.map((item, i) => ({ ...item, id: `q${i + 1}` })),
   boardLength: 42,
+  boardPositions: createDefaultBoardPositions(42),
   backgroundColor: '#f4f0e5',
   backgroundImage: '',
 };
@@ -151,11 +219,6 @@ const previousQuestionPrompts = [
   'Назови блюдо, которое обязательно должно быть на празднике.',
 ];
 const previousQuestionImageMarkers = ['%23dbe7d5', '%23efd7bf', '%23d7e3e7', '%23ead8c2', '%23efd7bf', '%23dbe7d5'];
-
-function getBoardColumns() {
-  if (typeof window === 'undefined') return 8;
-  return window.innerWidth <= 640 ? 4 : window.innerWidth <= 1199 ? 6 : 8;
-}
 
 function readSaved(): SavedGame | null {
   try {
@@ -193,6 +256,7 @@ function readSaved(): SavedGame | null {
         settings: {
           ...parsed.settings,
           boardLength: initialSettings.boardLength,
+          boardPositions: createDefaultBoardPositions(initialSettings.boardLength),
           backgroundColor: parsed.settings.backgroundColor === '#159bd1' && !parsed.settings.backgroundImage
             ? initialSettings.backgroundColor
             : parsed.settings.backgroundColor,
@@ -205,9 +269,16 @@ function readSaved(): SavedGame | null {
       && parsed.game.pendingMoveFrom! < parsed.settings.boardLength
       ? parsed.game.pendingMoveFrom!
       : null;
-    const settings = parsed.settings.backgroundColor === '#159bd1' && !parsed.settings.backgroundImage
-      ? { ...parsed.settings, backgroundColor: initialSettings.backgroundColor }
-      : parsed.settings;
+    const boardPositions = isBoardPositions(parsed.settings.boardPositions, parsed.settings.boardLength)
+      ? parsed.settings.boardPositions
+      : createDefaultBoardPositions(parsed.settings.boardLength);
+    const settings = {
+      ...parsed.settings,
+      boardPositions,
+      ...(parsed.settings.backgroundColor === '#159bd1' && !parsed.settings.backgroundImage
+        ? { backgroundColor: initialSettings.backgroundColor }
+        : {}),
+    };
     return { ...parsed, settings, game: { ...parsed.game, pendingMoveFrom } };
   } catch {
     return null;
@@ -245,8 +316,8 @@ function App() {
   const saved = useMemo(readSaved, []);
   const [settings, setSettings] = useState<Settings>(saved?.settings ?? initialSettings);
   const [game, setGame] = useState<GameState>(saved?.game ?? initialGame);
-  const [boardColumns, setBoardColumns] = useState(getBoardColumns);
   const [editorOpen, setEditorOpen] = useState(false);
+  const [layoutEditing, setLayoutEditing] = useState(false);
   const [rolling, setRolling] = useState(false);
   const [storageMessage, setStorageMessage] = useState('');
   const [uploadMessage, setUploadMessage] = useState('');
@@ -257,6 +328,9 @@ function App() {
   const [resetConfirm, setResetConfirm] = useState(false);
   const [newCardForm, setNewCardForm] = useState(false);
   const importInputRef = useRef<HTMLInputElement>(null);
+  const boardRef = useRef<HTMLDivElement>(null);
+  const [dragPreview, setDragPreview] = useState<{ space: number; point: BoardPoint } | null>(null);
+  const dragPointerRef = useRef<{ space: number; pointerId: number; bounds: DOMRect; point: BoardPoint } | null>(null);
 
   useEffect(() => {
     if (shareLoading) return;
@@ -296,46 +370,91 @@ function App() {
     return () => { cancelled = true; };
   }, []);
 
-  useEffect(() => {
-    const resizeBoard = () => setBoardColumns(getBoardColumns());
-    window.addEventListener('resize', resizeBoard);
-    return () => window.removeEventListener('resize', resizeBoard);
-  }, []);
-
   const activePlayer = settings.players[game.activePlayerIndex];
   const pendingCard = settings.questions.find((card) => card.id === game.pendingQuestionId);
   const winner = settings.players.find((player) => player.id === game.finishedPlayerId);
   const trackSpaces = Array.from({ length: settings.boardLength }, (_, index) => index);
-  const getMapPosition = (space: number) => {
-    if (boardColumns < 8) {
-      const rowCount = Math.ceil(settings.boardLength / boardColumns);
-      const rowFromBottom = Math.floor(space / boardColumns);
-      const columnOffset = space % boardColumns;
-      const spacesInRow = Math.min(boardColumns, settings.boardLength - rowFromBottom * boardColumns);
-      const isPartialTopRow = rowFromBottom === rowCount - 1 && spacesInRow < boardColumns;
-      const column = isPartialTopRow
-        ? boardColumns - spacesInRow + columnOffset
-        : rowFromBottom % 2 === 0 ? columnOffset : boardColumns - columnOffset - 1;
-      return {
-        x: ((column + 0.5) / boardColumns) * 100,
-        y: 100 - ((rowFromBottom + 0.5) / rowCount) * 100,
-      };
-    }
-    const progress = (space / Math.max(1, settings.boardLength - 1)) * (desktopRoutePoints.length - 1);
-    const startIndex = Math.floor(progress);
-    const endIndex = Math.min(startIndex + 1, desktopRoutePoints.length - 1);
-    const blend = progress - startIndex;
-    const [startX, startY] = desktopRoutePoints[startIndex];
-    const [endX, endY] = desktopRoutePoints[endIndex];
-    return {
-      x: startX + (endX - startX) * blend,
-      y: startY + (endY - startY) * blend,
-    };
-  };
+  const getMapPosition = (space: number) => dragPreview?.space === space
+    ? dragPreview.point
+    : settings.boardPositions[space] ?? { x: 50, y: 50 };
   const routePath = trackSpaces.map((space, index) => {
     const { x, y } = getMapPosition(space);
     return `${index === 0 ? 'M' : 'L'}${x} ${y}`;
   }).join(' ');
+
+  const resizeBoard = (requestedLength: number) => {
+    const nextLength = Math.max(12, Math.min(48, Math.round(requestedLength)));
+    if (nextLength === settings.boardLength) return;
+    let currentLength = settings.boardLength;
+    let boardPositions = settings.boardPositions.map((point) => ({ ...point }));
+    const steps: BoardResizeStep[] = [];
+    while (currentLength < nextLength) {
+      const inserted = insertBoardPointAtLongestGap(boardPositions);
+      boardPositions = inserted.points;
+      steps.push({ kind: 'insert', index: inserted.insertedAt, oldLength: currentLength });
+      currentLength += 1;
+    }
+    while (currentLength > nextLength) {
+      const index = currentLength - 2;
+      boardPositions.splice(index, 1);
+      steps.push({ kind: 'remove', index, oldLength: currentLength });
+      currentLength -= 1;
+    }
+    setSettings((current) => ({
+      ...current,
+      boardLength: nextLength,
+      boardPositions,
+      players: current.players.map((player) => ({ ...player, position: remapBoardIndex(player.position, steps) })),
+    }));
+    setGame((current) => ({
+      ...current,
+      pendingMoveFrom: current.pendingMoveFrom === null ? null : remapBoardIndex(current.pendingMoveFrom, steps),
+    }));
+  };
+  const updateBoardPoint = (space: number, x: number, y: number) => {
+    const point = { x: Math.round(Math.max(4, Math.min(96, x)) * 10) / 10, y: Math.round(Math.max(4, Math.min(96, y)) * 10) / 10 };
+    setSettings((current) => ({
+      ...current,
+      boardPositions: current.boardPositions.map((currentPoint, index) => index === space ? point : currentPoint),
+    }));
+  };
+  const startBoardDrag = (event: ReactPointerEvent<HTMLDivElement>, space: number) => {
+    if (!layoutEditing || (event.pointerType === 'mouse' && event.button !== 0)) return;
+    const bounds = boardRef.current?.getBoundingClientRect();
+    if (!bounds) return;
+    event.preventDefault();
+    event.stopPropagation();
+    const point = getMapPosition(space);
+    dragPointerRef.current = { space, pointerId: event.pointerId, bounds, point };
+    setDragPreview({ space, point });
+    event.currentTarget.setPointerCapture(event.pointerId);
+  };
+  const moveBoardDrag = (event: ReactPointerEvent<HTMLDivElement>) => {
+    const drag = dragPointerRef.current;
+    if (!layoutEditing || !drag || drag.pointerId !== event.pointerId) return;
+    event.preventDefault();
+    const x = ((event.clientX - drag.bounds.left) / drag.bounds.width) * 100;
+    const y = ((event.clientY - drag.bounds.top) / drag.bounds.height) * 100;
+    const point = { x: Math.round(Math.max(4, Math.min(96, x)) * 10) / 10, y: Math.round(Math.max(4, Math.min(96, y)) * 10) / 10 };
+    drag.point = point;
+    setDragPreview({ space: drag.space, point });
+  };
+  const finishBoardDrag = (event: ReactPointerEvent<HTMLDivElement>) => {
+    const drag = dragPointerRef.current;
+    if (drag?.pointerId !== event.pointerId) return;
+    dragPointerRef.current = null;
+    updateBoardPoint(drag.space, drag.point.x, drag.point.y);
+    setDragPreview(null);
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId);
+  };
+  const nudgeBoardPoint = (space: number, dx: number, dy: number) => {
+    const point = getMapPosition(space);
+    updateBoardPoint(space, point.x + dx, point.y + dy);
+  };
+  const resetBoardLayout = () => setSettings((current) => ({
+    ...current,
+    boardPositions: createDefaultBoardPositions(current.boardLength),
+  }));
 
   const updatePlayer = (id: string, changes: Partial<Player>) => setSettings((current) => ({
     ...current, players: current.players.map((player) => player.id === id ? { ...player, ...changes } : player),
@@ -419,7 +538,7 @@ function App() {
     }
   };
   const roll = () => {
-    if (rolling || game.pendingQuestionId || game.finishedPlayerId || !activePlayer || settings.questions.length === 0) return;
+    if (layoutEditing || rolling || game.pendingQuestionId || game.finishedPlayerId || !activePlayer || settings.questions.length === 0) return;
     setRolling(true);
     window.setTimeout(() => {
       const value = Math.floor(Math.random() * 6) + 1;
@@ -484,7 +603,7 @@ function App() {
         <button className="button-secondary desktop-new-game" onClick={() => setResetConfirm(true)} data-testid="button-new-game"><RotateCcw size={16} /> Новая игра</button>
         <button className="button-secondary mobile-new-game" aria-label="Новая игра" onClick={() => setResetConfirm(true)} data-testid="button-new-game-mobile"><RotateCcw size={17} /></button>
         <button className="button-secondary share-game-button" onClick={() => void shareGame()} disabled={shareBusy} aria-label="Поделиться игрой" title="Скопировать ссылку с сохранённой игрой" data-testid="button-share-game"><Share2 size={16} /><span>Поделиться</span></button>
-        <button className="button-primary" onClick={() => setEditorOpen(true)} data-testid="button-open-editor"><Settings2 size={17} /><span className="hidden sm:inline">Настроить игру</span><span className="sm:hidden">Править</span></button>
+        <button className="button-primary" onClick={() => { setLayoutEditing(false); setEditorOpen(true); }} data-testid="button-open-editor"><Settings2 size={17} /><span className="hidden sm:inline">Настроить игру</span><span className="sm:hidden">Править</span></button>
       </div>
     </header>
 
@@ -492,16 +611,48 @@ function App() {
 
       <div className="pirate-board-column">
         <div className="board-frame board-frame-full">
-          <div className="board-topline"><div className="flex items-center gap-2"><span className="board-pin" /> <span>МАРШРУТ К СОКРОВИЩАМ</span></div><div className="text-[10px] font-bold tracking-[.14em] text-[#817967]">{settings.boardLength - 2} ШАГОВ</div></div>
-          <div className="board-paper map-board" style={{ '--board-color': settings.backgroundColor, '--board-image': settings.backgroundImage ? `url("${settings.backgroundImage}")` : 'none' } as CSSProperties} data-testid="game-board">
+          <div className="board-topline">
+            <div className="flex items-center gap-2"><span className="board-pin" /> <span>МАРШРУТ К СОКРОВИЩАМ</span></div>
+            <div className="board-topline-actions">
+              <span className="board-step-count">{settings.boardLength - 2} ШАГОВ</span>
+              <button className={`layout-edit-toggle ${layoutEditing ? 'active' : ''}`} aria-pressed={layoutEditing} onClick={() => setLayoutEditing((current) => !current)} data-testid="button-edit-layout">
+                <Pencil size={13} /><span>{layoutEditing ? 'Готово' : 'Двигать клетки'}</span>
+              </button>
+            </div>
+          </div>
+          <div ref={boardRef} className={`board-paper map-board ${layoutEditing ? 'layout-editing' : ''}`} style={{ '--board-color': settings.backgroundColor, '--board-image': settings.backgroundImage ? `url("${settings.backgroundImage}")` : 'none', '--map-cell-size': `clamp(32px, calc(4.5vw - ${Math.max(0, settings.boardLength - 42) * 4}px), 64px)`, '--mobile-map-cell-size': `clamp(18px, calc(max(26px, min(7vw, 34px)) - ${Math.max(0, settings.boardLength - 42) * 0.6}px), 34px)` } as CSSProperties} data-testid="game-board">
             <svg className="route-dashes map-route" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d={routePath} vectorEffect="non-scaling-stroke" /></svg>
+            {layoutEditing && <div className="layout-edit-hint" role="status"><span>Перетаскивай клетки · сохраняется автоматически</span><button onClick={resetBoardLayout} data-testid="button-reset-layout"><RotateCcw size={12} /> Вернуть маршрут</button></div>}
             {trackSpaces.map((space) => {
               const onSpace = settings.players.filter((player) => player.position === space);
               const start = space === 0;
               const finish = space === settings.boardLength - 1;
               const position = getMapPosition(space);
               const fieldColor = !start && !finish && blueFieldSpaces.has(space) ? 'field-blue' : !start && !finish && redFieldSpaces.has(space) ? 'field-red' : '';
-              return <div className={`track-cell map-cell ${start ? 'start-cell' : ''} ${finish ? 'finish-cell' : ''} ${fieldColor}`} style={{ left: `${position.x}%`, top: `${position.y}%` }} key={space} data-testid={`board-space-${space}`}>
+              const spaceName = start ? 'Старт' : finish ? 'Финиш' : `Клетка ${space}`;
+              return <div
+                className={`track-cell map-cell ${start ? 'start-cell' : ''} ${finish ? 'finish-cell' : ''} ${fieldColor}`}
+                style={{ left: `${position.x}%`, top: `${position.y}%` }}
+                key={space}
+                data-testid={`board-space-${space}`}
+                tabIndex={layoutEditing ? 0 : undefined}
+                role={layoutEditing ? 'button' : undefined}
+                aria-label={layoutEditing ? `${spaceName}. Перетащите или используйте стрелки, чтобы переместить.` : undefined}
+                onPointerDown={(event) => startBoardDrag(event, space)}
+                onPointerMove={moveBoardDrag}
+                onPointerUp={finishBoardDrag}
+                onPointerCancel={finishBoardDrag}
+                onLostPointerCapture={finishBoardDrag}
+                onKeyDown={(event) => {
+                  if (!layoutEditing) return;
+                  const moves: Record<string, [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
+                  const move = moves[event.key];
+                  if (move) {
+                    event.preventDefault();
+                    nudgeBoardPoint(space, move[0], move[1]);
+                  }
+                }}
+              >
                 <span className="space-number">{start ? 'СТАРТ' : finish ? 'ФИНИШ' : String(space)}</span>
                 <div className="pawn-stack">{onSpace.map((player) => <Pawn key={player.id} player={player} size="small" />)}</div>
               </div>;
@@ -514,7 +665,7 @@ function App() {
             <div><div className="turn-label">ХОД ИГРОКА</div><div className="turn-name" data-testid="text-active-player">{activePlayer?.name}</div></div>
           </div>
           <div className="turn-progress"><div className="progress-track"><span style={{ width: `${((activePlayer?.position ?? 0) / (settings.boardLength - 1)) * 100}%`, backgroundColor: activePlayer?.color }} /></div><div className="progress-caption"><span>Шаг {activePlayer?.position ?? 0}</span><span>из {settings.boardLength - 1}</span></div></div>
-          <div className="turn-action"><DieFace value={game.diceValue} rolling={rolling} /><button className="roll-button" onClick={roll} disabled={rolling || !!game.pendingQuestionId || !!game.finishedPlayerId || settings.questions.length === 0} data-testid="button-roll-die">{rolling ? 'Бросаем…' : settings.questions.length === 0 ? 'Добавьте вопрос' : 'Бросить кубик'}<span><Dice5 size={17} /></span></button></div>
+          <div className="turn-action"><DieFace value={game.diceValue} rolling={rolling} /><button className="roll-button" onClick={roll} disabled={layoutEditing || rolling || !!game.pendingQuestionId || !!game.finishedPlayerId || settings.questions.length === 0} data-testid="button-roll-die">{rolling ? 'Бросаем…' : settings.questions.length === 0 ? 'Добавьте вопрос' : 'Бросить кубик'}<span><Dice5 size={17} /></span></button></div>
         </div>
       </div>
       {storageMessage && <div className="feedback error-feedback" role="alert" data-testid="status-storage-error">{storageMessage}</div>}
@@ -566,8 +717,14 @@ function App() {
               <label className="upload-line"><ImagePlus size={15} /><span>{player.pawnImage ? 'Заменить фото фишки' : 'Добавить фото фишки'}</span><input type="file" accept="image/*" onChange={(event) => { handleFile(event.target.files?.[0], (image) => updatePlayer(player.id, { pawnImage: image })); event.currentTarget.value = ''; }} data-testid={`input-pawn-image-${player.id}`} /></label>
             </div>)}</div>
           </section>
-          <section className="editor-section"><div className="section-title"><span className="section-index">02</span><div><h3>Карта и маршрут</h3><p>Выбери длину пути и добавь свой фон, когда будешь готова.</p></div></div>
-            <div className="settings-card"><label className="field-label board-length">Длина маршрута <strong data-testid="text-board-length">{settings.boardLength - 2} шагов</strong><input type="range" min="12" max="48" step="1" value={settings.boardLength} onChange={(event) => setSettings((current) => ({ ...current, boardLength: Number(event.target.value), players: current.players.map((player) => ({ ...player, position: Math.min(player.position, Number(event.target.value) - 1) })) }))} data-testid="input-board-length" /></label>
+           <section className="editor-section"><div className="section-title"><span className="section-index">02</span><div><h3>Карта и маршрут</h3><p>Меняй длину пути, двигай клетки и добавляй свой фон.</p></div></div>
+             <div className="settings-card"><label className="field-label board-length">Длина маршрута <strong data-testid="text-board-length">{settings.boardLength - 2} шагов</strong><input type="range" min="12" max="48" step="1" value={settings.boardLength} onChange={(event) => resizeBoard(Number(event.target.value))} data-testid="input-board-length" /></label>
+               <div className="board-count-actions">
+                 <button className="button-secondary" onClick={() => resizeBoard(settings.boardLength - 1)} disabled={settings.boardLength <= 12} data-testid="button-remove-space"><Minus size={14} /> Убрать клетку</button>
+                 <span>{settings.boardLength} клеток</span>
+                 <button className="button-secondary" onClick={() => resizeBoard(settings.boardLength + 1)} disabled={settings.boardLength >= 48} data-testid="button-add-space"><Plus size={14} /> Добавить клетку</button>
+               </div>
+               <p className="board-count-note">Новая клетка добавится в самый длинный промежуток; удаляется клетка перед финишем.</p>
               <div className="field-label">Цвет фона<div className="background-color-row"><label className="large-color"><input type="color" value={settings.backgroundColor} onChange={(event) => setSettings((current) => ({ ...current, backgroundColor: event.target.value, backgroundImage: '' }))} data-testid="input-board-color" /><span style={{ backgroundColor: settings.backgroundColor }} /></label><span>Можно заменить своим фоном</span></div></div>
               <label className="upload-box"><Upload size={17} /><span>{settings.backgroundImage ? 'Поменять изображение фона' : 'Добавить свой фон'}</span><small>JPG, PNG, WEBP · до 1,2 МБ</small><input type="file" accept="image/*" onChange={(event) => { handleFile(event.target.files?.[0], (image) => setSettings((current) => ({ ...current, backgroundImage: image }))); event.currentTarget.value = ''; }} data-testid="input-board-image" /></label>
               {settings.backgroundImage && <button className="remove-image" onClick={() => setSettings((current) => ({ ...current, backgroundImage: '' }))} data-testid="button-remove-board-image"><Trash2 size={14} /> Убрать изображение фона</button>}
