@@ -8,7 +8,7 @@ import {
 type Player = { id: string; name: string; color: string; pawnImage: string; position: number };
 type QuestionCard = { id: string; question: string; image: string };
 type BoardPoint = { x: number; y: number };
-type Settings = { players: Player[]; questions: QuestionCard[]; boardLength: number; boardPositions: BoardPoint[]; backgroundColor: string; backgroundImage: string };
+type Settings = { players: Player[]; questions: QuestionCard[]; boardLength: number; boardPositions: BoardPoint[]; backgroundColor: string; backgroundImage: string; gameTitle: string; gameDescription: string; buttonColor: string };
 type GameState = { activePlayerIndex: number; diceValue: number | null; finishedPlayerId: string | null; pendingQuestionId: string | null; pendingMoveFrom: number | null };
 type SavedGame = { settings: Settings; game: GameState };
 type ShareSnapshot = SavedGame & { version: 1 };
@@ -56,14 +56,29 @@ function isImageValue(value: unknown): value is string {
     && (value === '' || value.startsWith('data:image/') || /^https?:\/\//i.test(value));
 }
 
+function getButtonTextColor(hex: string): string {
+  const match = /^#([\da-f]{6})$/i.exec(hex);
+  if (!match) return '#173e58';
+  const channels = [0, 2, 4].map((offset) => Number.parseInt(match[1].slice(offset, offset + 2), 16) / 255);
+  const linear = channels.map((channel) => channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4);
+  const luminance = 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2];
+  return luminance > 0.45 ? '#173e58' : '#fffdf1';
+}
+
 function parseShareSnapshot(value: unknown): SavedGame | null {
   if (!isRecord(value) || value.version !== 1 || !isRecord(value.settings) || !isRecord(value.game)) return null;
   const settings = value.settings;
   const game = value.game;
+  const gameTitle = settings.gameTitle === undefined ? initialSettings.gameTitle : settings.gameTitle;
+  const gameDescription = settings.gameDescription === undefined ? initialSettings.gameDescription : settings.gameDescription;
+  const buttonColor = settings.buttonColor === undefined ? initialSettings.buttonColor : settings.buttonColor;
   if (!Array.isArray(settings.players) || settings.players.length !== 3
     || !Array.isArray(settings.questions) || settings.questions.length > 200
     || !Number.isInteger(settings.boardLength) || Number(settings.boardLength) < 12 || Number(settings.boardLength) > 48
     || typeof settings.backgroundColor !== 'string' || !/^#[\da-f]{6}$/i.test(settings.backgroundColor)
+    || typeof gameTitle !== 'string' || gameTitle.length > 36
+    || typeof gameDescription !== 'string' || gameDescription.length > 100
+    || typeof buttonColor !== 'string' || !/^#[\da-f]{6}$/i.test(buttonColor)
     || !isImageValue(settings.backgroundImage)) return null;
   const boardLength = Number(settings.boardLength);
   if (settings.boardPositions !== undefined && !isBoardPositions(settings.boardPositions, boardLength)) return null;
@@ -90,7 +105,7 @@ function parseShareSnapshot(value: unknown): SavedGame | null {
     || (pendingMoveFrom !== null && (!Number.isInteger(pendingMoveFrom) || Number(pendingMoveFrom) < 0 || Number(pendingMoveFrom) >= boardLength))
     || (game.finishedPlayerId !== null && (typeof game.finishedPlayerId !== 'string' || !playerIds.has(game.finishedPlayerId)))
     || (game.pendingQuestionId !== null && (typeof game.pendingQuestionId !== 'string' || !questionIds.has(game.pendingQuestionId)))) return null;
-  return { settings: { ...settings, boardPositions } as unknown as Settings, game: { ...game, pendingMoveFrom } as unknown as GameState };
+  return { settings: { ...settings, boardPositions, gameTitle, gameDescription, buttonColor } as unknown as Settings, game: { ...game, pendingMoveFrom } as unknown as GameState };
 }
 
 function bytesToBase64Url(bytes: Uint8Array): string {
@@ -207,6 +222,9 @@ const initialSettings: Settings = {
   boardPositions: createDefaultBoardPositions(42),
   backgroundColor: '#f4f0e5',
   backgroundImage: '',
+  gameTitle: 'Остров сокровищ',
+  gameDescription: 'Пиратская игра',
+  buttonColor: '#ffd44c',
 };
 const initialGame: GameState = { activePlayerIndex: 0, diceValue: null, finishedPlayerId: null, pendingQuestionId: null, pendingMoveFrom: null };
 const colorChoices = ['#ec3e51', '#268875', '#286bb5', '#f2b52d', '#7655ae', '#e97432', '#234b61'];
@@ -257,6 +275,9 @@ function readSaved(): SavedGame | null {
           ...parsed.settings,
           boardLength: initialSettings.boardLength,
           boardPositions: createDefaultBoardPositions(initialSettings.boardLength),
+          gameTitle: parsed.settings.gameTitle ?? initialSettings.gameTitle,
+          gameDescription: parsed.settings.gameDescription ?? initialSettings.gameDescription,
+          buttonColor: parsed.settings.buttonColor ?? initialSettings.buttonColor,
           backgroundColor: parsed.settings.backgroundColor === '#159bd1' && !parsed.settings.backgroundImage
             ? initialSettings.backgroundColor
             : parsed.settings.backgroundColor,
@@ -275,6 +296,9 @@ function readSaved(): SavedGame | null {
     const settings = {
       ...parsed.settings,
       boardPositions,
+      gameTitle: typeof parsed.settings.gameTitle === 'string' && parsed.settings.gameTitle.length <= 36 ? parsed.settings.gameTitle : initialSettings.gameTitle,
+      gameDescription: typeof parsed.settings.gameDescription === 'string' && parsed.settings.gameDescription.length <= 100 ? parsed.settings.gameDescription : initialSettings.gameDescription,
+      buttonColor: typeof parsed.settings.buttonColor === 'string' && /^#[\da-f]{6}$/i.test(parsed.settings.buttonColor) ? parsed.settings.buttonColor : initialSettings.buttonColor,
       ...(parsed.settings.backgroundColor === '#159bd1' && !parsed.settings.backgroundImage
         ? { backgroundColor: initialSettings.backgroundColor }
         : {}),
@@ -341,6 +365,10 @@ function App() {
       setStorageMessage('Не удалось сохранить изменения. Возможно, хранилище браузера заполнено. Удалите большие изображения и попробуйте снова.');
     }
   }, [settings, game, shareLoading]);
+
+  useEffect(() => {
+    document.title = settings.gameTitle || initialSettings.gameTitle;
+  }, [settings.gameTitle]);
 
   useEffect(() => {
     const match = window.location.hash.match(/^#board=(.+)$/);
@@ -593,11 +621,11 @@ function App() {
     setNewCardForm(false);
   };
 
-  return <main className="game-shell pirate-app min-h-[100dvh] text-[#173e58]" data-testid="game-screen">
+  return <main className="game-shell pirate-app min-h-[100dvh] text-[#173e58]" style={{ '--game-button-color': settings.buttonColor, '--game-button-text': getButtonTextColor(settings.buttonColor) } as CSSProperties} data-testid="game-screen">
     <header className="pirate-header flex w-full items-center justify-between px-3 py-3 sm:px-5">
       <div className="flex items-center gap-3">
         <div className="brand-stamp"><Anchor size={19} strokeWidth={2.2} /></div>
-        <div><div className="brand-title font-serif text-xl font-semibold leading-none tracking-tight sm:text-2xl">Остров сокровищ</div><div className="brand-subtitle mt-1 text-[10px] font-bold uppercase tracking-[.2em] text-[#8a7965]">пиратская игра</div></div>
+        <div className="brand-copy"><div className="brand-title font-serif text-xl font-semibold leading-none tracking-tight sm:text-2xl" data-testid="text-game-title">{settings.gameTitle || initialSettings.gameTitle}</div><div className="brand-subtitle mt-1 text-[10px] font-bold tracking-[.08em] text-[#8a7965]" data-testid="text-game-description">{settings.gameDescription}</div></div>
       </div>
       <div className="flex items-center gap-2 sm:gap-3">
         <button className="button-secondary desktop-new-game" onClick={() => setResetConfirm(true)} data-testid="button-new-game"><RotateCcw size={16} /> Новая игра</button>
@@ -708,7 +736,14 @@ function App() {
         <header className="editor-header"><div><div className="eyebrow"><span className="eyebrow-dot" /> ГОТОВИМ ЭКСПЕДИЦИЮ</div><h2 id="editor-title" className="font-serif text-3xl font-semibold">Настроить игру</h2><p>Команда, задания и карта сокровищ — всё твоё.</p></div><button className="editor-close" onClick={() => setEditorOpen(false)} aria-label="Закрыть редактор" data-testid="button-close-editor"><X size={21} /></button></header>
         <div className="editor-scroll">
           {uploadMessage && <div className="feedback error-feedback" role="alert" data-testid="status-upload-error">{uploadMessage}<button onClick={() => setUploadMessage('')} aria-label="Скрыть сообщение"><X size={14} /></button></div>}
-          <section className="editor-section"><div className="section-title"><span className="section-index">01</span><div><h3>Игроки и фишки</h3><p>Задай имена, цвета и изображения фишек.</p></div></div>
+          <section className="editor-section"><div className="section-title"><span className="section-index">01</span><div><h3>Название и оформление</h3><p>Придумай название, описание и цвет основных кнопок.</p></div></div>
+            <div className="settings-card game-brand-settings">
+              <label className="field-label">Название игры<input value={settings.gameTitle} maxLength={36} onChange={(event) => setSettings((current) => ({ ...current, gameTitle: event.target.value }))} data-testid="input-game-title" /></label>
+              <label className="field-label game-description-label">Описание игры<textarea className="game-description-input" value={settings.gameDescription} maxLength={100} rows={2} onChange={(event) => setSettings((current) => ({ ...current, gameDescription: event.target.value }))} data-testid="input-game-description" /></label>
+              <div className="field-label">Цвет основных кнопок<div className="background-color-row"><label className="large-color"><input type="color" value={settings.buttonColor} onChange={(event) => setSettings((current) => ({ ...current, buttonColor: event.target.value }))} aria-label="Выбрать цвет основных кнопок" data-testid="input-button-color" /><span style={{ backgroundColor: settings.buttonColor }} /></label><span>Кнопки хода, настройки и ответов</span></div></div>
+            </div>
+          </section>
+          <section className="editor-section"><div className="section-title"><span className="section-index">02</span><div><h3>Игроки и фишки</h3><p>Задай имена, цвета и изображения фишек.</p></div></div>
             <div className="editor-players">{settings.players.map((player, index) => <div className="editor-player" key={player.id} data-testid={`editor-player-${player.id}`}>
               <div className="editor-player-top"><Pawn player={player} /><div className="player-edit-label">ИГРОК {index + 1}</div><button className="clear-image" onClick={() => updatePlayer(player.id, { pawnImage: '' })} disabled={!player.pawnImage} title="Убрать изображение" data-testid={`button-clear-pawn-${player.id}`}><X size={14} /></button></div>
               <label className="field-label">Имя игрока<input value={player.name} maxLength={24} onChange={(event) => updatePlayer(player.id, { name: event.target.value || `Игрок ${index + 1}` })} data-testid={`input-player-name-${player.id}`} /></label>
@@ -717,7 +752,7 @@ function App() {
               <label className="upload-line"><ImagePlus size={15} /><span>{player.pawnImage ? 'Заменить фото фишки' : 'Добавить фото фишки'}</span><input type="file" accept="image/*" onChange={(event) => { handleFile(event.target.files?.[0], (image) => updatePlayer(player.id, { pawnImage: image })); event.currentTarget.value = ''; }} data-testid={`input-pawn-image-${player.id}`} /></label>
             </div>)}</div>
           </section>
-           <section className="editor-section"><div className="section-title"><span className="section-index">02</span><div><h3>Карта и маршрут</h3><p>Меняй длину пути, двигай клетки и добавляй свой фон.</p></div></div>
+           <section className="editor-section"><div className="section-title"><span className="section-index">03</span><div><h3>Карта и маршрут</h3><p>Меняй длину пути, двигай клетки и добавляй свой фон.</p></div></div>
              <div className="settings-card"><label className="field-label board-length">Длина маршрута <strong data-testid="text-board-length">{settings.boardLength - 2} шагов</strong><input type="range" min="12" max="48" step="1" value={settings.boardLength} onChange={(event) => resizeBoard(Number(event.target.value))} data-testid="input-board-length" /></label>
                <div className="board-count-actions">
                  <button className="button-secondary" onClick={() => resizeBoard(settings.boardLength - 1)} disabled={settings.boardLength <= 12} data-testid="button-remove-space"><Minus size={14} /> Убрать клетку</button>
@@ -730,7 +765,7 @@ function App() {
               {settings.backgroundImage && <button className="remove-image" onClick={() => setSettings((current) => ({ ...current, backgroundImage: '' }))} data-testid="button-remove-board-image"><Trash2 size={14} /> Убрать изображение фона</button>}
             </div>
           </section>
-          <section className="editor-section"><div className="section-title"><span className="section-index">03</span><div><h3>Карточки заданий</h3><p>Пиратские вопросы и испытания для всей команды.</p></div></div>
+           <section className="editor-section"><div className="section-title"><span className="section-index">04</span><div><h3>Карточки заданий</h3><p>Пиратские вопросы и испытания для всей команды.</p></div></div>
             <div className="question-editor-list">{settings.questions.map((card, index) => <article className="question-editor" key={card.id} data-testid={`editor-question-${card.id}`}>
               <div className="question-thumb" style={{ backgroundImage: `url("${card.image || art[index % art.length]}")` }} />
               <div className="question-edit-body"><span className="player-edit-label">КАРТОЧКА {String(index + 1).padStart(2, '0')}</span><textarea value={card.question} rows={2} maxLength={180} onChange={(event) => updateQuestion(card.id, { question: event.target.value })} aria-label={`Текст вопроса ${index + 1}`} data-testid={`input-question-${card.id}`} /><label className="upload-line compact"><ImagePlus size={14} /><span>Поменять картинку</span><input type="file" accept="image/*" onChange={(event) => { handleFile(event.target.files?.[0], (image) => updateQuestion(card.id, { image })); event.currentTarget.value = ''; }} data-testid={`input-question-image-${card.id}`} /></label></div>
