@@ -338,6 +338,7 @@ function Pawn({ player, size = 'normal' }: { player: Player; size?: 'normal' | '
 
 function App() {
    const [saved, setSaved] = useState<SavedGame | null>(() => readSaved());
+  const [readyToSave, setReadyToSave] = useState(false);
 
   useEffect(() => {
     if (saved) return;
@@ -371,15 +372,16 @@ function App() {
   const [dragPreview, setDragPreview] = useState<{ space: number; point: BoardPoint } | null>(null);
   const dragPointerRef = useRef<{ space: number; pointerId: number; bounds: DOMRect; point: BoardPoint } | null>(null);
 
-  useEffect(() => {
-    if (shareLoading) return;
+   useEffect(() => {
+    if (shareLoading || !readyToSave) return;
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify({ settings, game }));
       setStorageMessage('');
     } catch {
       setStorageMessage('Не удалось сохранить изменения. Возможно, хранилище браузера заполнено. Удалите большие изображения и попробуйте снова.');
     }
-  }, [settings, game, shareLoading]);
+  }, [settings, game, shareLoading, readyToSave]);
+
 
   useEffect(() => {
     document.title = settings.gameTitle || initialSettings.gameTitle;
