@@ -337,7 +337,22 @@ function Pawn({ player, size = 'normal' }: { player: Player; size?: 'normal' | '
 }
 
 function App() {
-  const saved = useMemo(readSaved, []);
+   const [saved, setSaved] = useState<SavedGame | null>(() => readSaved());
+
+  useEffect(() => {
+    if (saved) return;
+    let cancelled = false;
+    fetch(`${import.meta.env.BASE_URL}ostrov-sokrovishch.json`)
+      .then((response) => (response.ok ? response.json() : Promise.reject(new Error('no default file'))))
+      .then((data) => {
+        if (!cancelled && data?.settings?.players && data?.settings?.questions && data?.game) {
+          setSaved(data as SavedGame);
+        }
+      })
+      .catch(() => {});
+    return () => { cancelled = true; };
+  }, [saved]);
+
   const [settings, setSettings] = useState<Settings>(saved?.settings ?? initialSettings);
   const [game, setGame] = useState<GameState>(saved?.game ?? initialGame);
   const [editorOpen, setEditorOpen] = useState(false);
