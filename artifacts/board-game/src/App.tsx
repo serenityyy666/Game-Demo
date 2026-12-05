@@ -340,19 +340,26 @@ function App() {
    const [saved, setSaved] = useState<SavedGame | null>(() => readSaved());
   const [readyToSave, setReadyToSave] = useState(false);
 
-  useEffect(() => {
-    if (saved) return;
+    useEffect(() => {
+    if (saved) {
+      setReadyToSave(true);
+      return;
+    }
     let cancelled = false;
     fetch(`${import.meta.env.BASE_URL}ostrov-sokrovishch.json`)
       .then((response) => (response.ok ? response.json() : Promise.reject(new Error('no default file'))))
       .then((data) => {
-        if (!cancelled && data?.settings?.players && data?.settings?.questions && data?.game) {
-          setSaved(data as SavedGame);
-        }
+        if (cancelled || !data?.settings?.players || !data?.settings?.questions || !data?.game) return;
+        const loaded = data as SavedGame;
+        setSaved(loaded);
+        setSettings(loaded.settings);
+        setGame(loaded.game);
       })
-      .catch(() => {});
+      .catch(() => {})
+      .finally(() => { if (!cancelled) setReadyToSave(true); });
     return () => { cancelled = true; };
   }, [saved]);
+
 
   const [settings, setSettings] = useState<Settings>(saved?.settings ?? initialSettings);
   const [game, setGame] = useState<GameState>(saved?.game ?? initialGame);
