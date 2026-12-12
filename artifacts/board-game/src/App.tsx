@@ -596,7 +596,7 @@ function App() {
       const value = Math.floor(Math.random() * 6) + 1;
       const nextPosition = Math.min(activePlayer.position + value, settings.boardLength - 1);
       const updatedPlayers = settings.players.map((player) => player.id === activePlayer.id ? { ...player, position: nextPosition } : player);
-      const question = settings.questions[Math.floor(Math.random() * settings.questions.length)];
+      const question = settings.questions[nextPosition % settings.questions.length];
       setSettings((current) => ({ ...current, players: updatedPlayers }));
       setGame((current) => ({
         ...current,
