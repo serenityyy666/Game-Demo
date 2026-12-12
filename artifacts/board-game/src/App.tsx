@@ -593,8 +593,16 @@ function App() {
     if (layoutEditing || rolling || game.pendingQuestionId || game.finishedPlayerId || !activePlayer || settings.questions.length === 0) return;
     setRolling(true);
     window.setTimeout(() => {
-      const value = Math.floor(Math.random() * 6) + 1;
-      const nextPosition = Math.min(activePlayer.position + value, settings.boardLength - 1);
+      const rollOnce = () => Math.floor(Math.random() * 6) + 1;
+      let value = rollOnce();
+      let nextPosition = Math.min(activePlayer.position + value, settings.boardLength - 1);
+      for (let attempt = 0; attempt < 20; attempt += 1) {
+        if (nextPosition >= settings.boardLength - 1) break;
+        if (!settings.players.some((player) => player.id !== activePlayer.id && player.position === nextPosition)) break;
+        value = rollOnce();
+        nextPosition = Math.min(activePlayer.position + value, settings.boardLength - 1);
+      }
+      if (settings.players.some((player) => player.id !== activePlayer.id && player.position === nextPosition)) nextPosition = activePlayer.position;
       const updatedPlayers = settings.players.map((player) => player.id === activePlayer.id ? { ...player, position: nextPosition } : player);
       const question = settings.questions[nextPosition % settings.questions.length];
       setSettings((current) => ({ ...current, players: updatedPlayers }));
